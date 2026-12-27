@@ -1,10 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Maximize2,Minimize2,Plus,Minus,RotateCcw,Box,Map as Plan} from 'lucide-react'
 import * as T from 'three'
+import {gsap} from 'gsap'
+import {buildCity,customSignals,planTexture} from './customScene'
 import {arms,exitInfo} from './turns'
 import {Parts,street,signals,traffic,people,tau,ground} from './scene'
 
-function createView(host,ways,lanes,refs){
+function createView(host,ways,lanes,refs,net){
   const canvas=host.querySelector('canvas')
   const context=canvas.getContext('webgl2',{antialias:true,alpha:false})
   if(context){
@@ -12,40 +14,49 @@ function createView(host,ways,lanes,refs){
     context.pixelStorei(context.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
   }
   const renderer=context && new T.WebGLRenderer({canvas,context,antialias:true})
-  const scene=new T.Scene(), camera=new T.OrthographicCamera(-50,50,30,-30,1,600)
+  const scene=new T.Scene(), camera=new T.OrthographicCamera(-50,50,30,-30,1,2400)
   const target=new T.Vector3()
   const tags=host.querySelectorAll('.roadTag')
-  const w=lanes*3.5, stop=w/Math.tan(Math.PI/ways)+4, extent=Math.max(200,stop*7.7)
-  let parts,flat,base,angle=-.56,tilt=.85,zoom=1,targets=new Map(),last
+  const w=lanes*3.5, stop=w/Math.tan(Math.PI/ways)+4, extent=net?.extent||Math.max(200,stop*7.7)
+  let parts,flat,base,angle=net?-.24:-.56,tilt=net?1.02:.85,zoom=1,targets=new Map(),last
   let width,height,halfX,halfY,dirty=true,raf
+  const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  let transition,goal=1
+  if(net)base=planTexture(net)
   if(renderer){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))
     renderer.shadowMap.enabled=true
     renderer.shadowMap.type=T.PCFSoftShadowMap
-    renderer.setClearColor(0xb5cc9b)
+    renderer.setClearColor(net?0xabb899:0xb5cc9b)
     scene.add(new T.HemisphereLight(0xfff9eb,0xd7e7fa,1.63))
     const sun=new T.DirectionalLight(0xfff0d8,2.06)
-    sun.position.set(-43,72,34)
+    sun.position.set(-43,72,34).multiplyScalar(net?4:1)
     sun.castShadow=true
-    const span=stop+48
-    Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:210})
+    const span=net?Math.hypot(net.halfX,net.halfZ)+5:stop+48
+    Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:net?950:210})
     sun.shadow.mapSize.set(2048,2048)
     sun.shadow.normalBias=.055
     sun.shadow.bias=-.00025
     scene.add(sun)
-    street(scene,ways,lanes)
+    if(net)buildCity(scene,net,base)
+    else street(scene,ways,lanes)
     parts=new Parts(scene,true)
   }else{
     flat=canvas.getContext('2d')
-    base=ground(ways,lanes,stop,extent)
+    base??=ground(ways,lanes,stop,extent)
     tilt=Math.PI/2;angle=0
   }
   function perspective(){
+    if(!width||!height)return
     const ratio=width/height
     halfY=(stop+15)*.94/zoom*Math.max(1,1/ratio)
+    if(net){
+      const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle))
+      halfY=Math.max((a*net.halfX+b*net.halfZ)/ratio,(a*net.halfZ+b*net.halfX)*Math.sin(tilt))/zoom
+    }
     halfX=halfY*ratio
     Object.assign(camera,{left:-halfX,right:halfX,top:halfY,bottom:-halfY})
-    const distance=190
+    const distance=net?950:190
     camera.position.set(distance*Math.sin(angle)*Math.cos(tilt),distance*Math.sin(tilt),distance*Math.cos(tilt)*Math.cos(angle))
     camera.position.add(target)
     camera.lookAt(target)
@@ -61,20 +72,45 @@ function createView(host,ways,lanes,refs){
   })
   resize.observe(host)
   function change(action){
-    if(action==='reset'){target.set(0,0,0);zoom=1;angle=renderer?-.56:0;tilt=renderer ? .85 : Math.PI/2}
-    if(action==='top'){target.set(0,0,0);zoom=1;tilt=Math.PI/2-.0001;angle=0}
+    transition?.kill()
+    const current={angle,tilt,zoom,x:target.x,z:target.z}
+    const end={...current}
+    const wheel=action==='in'||action==='out'
+    if(action==='reset'||action==='intro'||action==='top'){
+      Object.assign(end,{x:0,z:0,zoom:1,angle:renderer?(net?-.24:-.56):0,tilt:renderer?(net?1.02:.85):Math.PI/2-.0001})
+      if(action==='top'){end.tilt=Math.PI/2-.0001;end.angle=0}
+    }
     if(typeof action==='number'){
       const theta=action*tau/ways
-      target.set(Math.sin(theta)*(stop-1.74),.5,-Math.cos(theta)*(stop-1.74))
-      angle=-theta+.18
-      tilt=renderer ? .83 : Math.PI/2-.0001
-      zoom=Math.min(4.5,(stop+15)*.94/(Math.max(7.2,(w+2.9)/Math.max(1,width/height))))
+      end.x=Math.sin(theta)*(stop-1.74);end.z=-Math.cos(theta)*(stop-1.74)
+      end.angle=-theta+.18
+      end.tilt=renderer?.83:Math.PI/2-.0001
+      end.zoom=Math.min(4.5,(stop+15)*.94/(Math.max(7.2,(w+2.9)/Math.max(1,width/height))))
     }
-    if(action==='in'||action==='out')zoom=T.MathUtils.clamp(zoom*(action==='in'?1.27:1/1.27),.82,5)
-    perspective()
+    if(action?.node){
+      const n=action.node
+      ;[end.x,end.z]=n.p
+      end.angle=renderer?-.22:0;end.tilt=renderer?.95:Math.PI/2-.0001
+      end.zoom=T.MathUtils.clamp(Math.max(net.halfX/(width/height),net.halfZ)/(n.cut+16),1.15,9)
+    }
+    if(wheel)end.zoom=T.MathUtils.clamp(goal*(action==='in'?1.31:1/1.31),.82,net?12:5)
+    goal=end.zoom
+    end.angle=angle+Math.atan2(Math.sin(end.angle-angle),Math.cos(end.angle-angle))
+    const update=()=>{
+      angle=current.angle;tilt=current.tilt;zoom=current.zoom
+      target.set(current.x,0,current.z);perspective()
+    }
+    if(!motion){Object.assign(current,end);update();return}
+    if(action==='intro'){current.zoom=.79;current.tilt=renderer?1.32:current.tilt;update()}
+    transition=gsap.timeline({onUpdate:update})
+    if(!wheel&&action!=='intro'&&Math.abs(current.zoom-end.zoom)<.6){
+      transition.to(current,{zoom:current.zoom*1.14,duration:.23,ease:'power2.inOut'})
+    }
+    transition.to(current,{...end,duration:wheel?.32:.82,ease:wheel?'power2.out':'power3.inOut'},transition.duration() ? .2 : 0)
   }
+  change('intro')
   let pointer
-  canvas.onpointerdown=e=>{pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointerdown=e=>{transition?.kill();goal=zoom;pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
   canvas.onpointermove=e=>{
     if(!pointer)return
     angle-=(e.clientX-pointer[0])*.009
@@ -96,15 +132,17 @@ function createView(host,ways,lanes,refs){
     }
     if(renderer){
       parts.reset()
-      signals(parts,ways,w,stop,frame)
+      if(net)customSignals(parts,net,frame)
+      else signals(parts,ways,w,stop,frame)
       traffic(parts,frame,targets,time,Math.hypot(halfX,halfY/Math.sin(tilt))+8+target.length())
-      people(parts,frame,time,ways,lanes,stop)
+      if(!net)people(parts,frame,time,ways,lanes,stop)
       parts.end()
       renderer.render(scene,camera)
     }else{
       const k=canvas.width/(2*halfX)
       flat.setTransform(k,0,0,k,canvas.width/2,canvas.height/2)
       flat.rotate(angle);flat.translate(-target.x,-target.z)
+      flat.fillStyle='#abb899';flat.fillRect(-extent,-extent,2*extent,2*extent)
       flat.drawImage(base.image,-extent/2,-extent/2,extent,extent)
       for(const v of frame?.vehicles||[]){
         const b=targets.get(v[0])||v, f=time%1
@@ -113,6 +151,10 @@ function createView(host,ways,lanes,refs){
         flat.rotate((v[5]+(((b[5]-v[5]+540)%360)-180)*f)*Math.PI/180)
         flat.fillStyle=c;flat.fillRect(-cw/2,0,cw,cl)
         flat.fillStyle='#26374b';flat.fillRect(-cw*.4,cl*.18,cw*.8,cl*.22);flat.restore()
+      }
+      for(const e of net?.lights||[]){
+        flat.fillStyle={red:'#ee4135',green:'#12d788',amber:'#ffaa22'}[frame?.signals[e.light]]||'#ee4135'
+        flat.beginPath();flat.arc(...e.pos,1.2,0,tau);flat.fill()
       }
       for(const [id,arm,n,s,start] of frame?.groups||[]){
         flat.save();flat.rotate(arm*tau/ways)
@@ -127,7 +169,11 @@ function createView(host,ways,lanes,refs){
     tags.forEach((tag,i)=>{
       const a=i*tau/ways, point=new T.Vector3(0,0,0)
       const x=w+.8,r=stop+1.65
-      point.set(x*Math.cos(a)+r*Math.sin(a),renderer?6.7:0,x*Math.sin(a)-r*Math.cos(a)).project(camera)
+      if(net){
+        const edge=net.lights[i]
+        const [ex,ez]=edge.pos
+        point.set(ex,renderer?7.7:0,ez).project(camera)
+      }else point.set(x*Math.cos(a)+r*Math.sin(a),renderer?6.7:0,x*Math.sin(a)-r*Math.cos(a)).project(camera)
       tag.style.left=((point.x+1)*50)+'%';tag.style.top=((1-point.y)*50)+'%'
 
     })
@@ -135,7 +181,7 @@ function createView(host,ways,lanes,refs){
   }
   draw()
   return {change,is3d:!!renderer,dispose(){
-    resize.disconnect();cancelAnimationFrame(raf)
+    transition?.kill();resize.disconnect();cancelAnimationFrame(raf)
     canvas.onwheel=canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null
     scene.traverse(o=>{
       o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()
@@ -146,22 +192,22 @@ function createView(host,ways,lanes,refs){
   }}
 }
 
-export default function MapView({ways,lanes,frame,next,clock,expanded,expand,focus}){
+export default function MapView({ways,lanes,frame,next,clock,expanded,expand,focus,net}){
   const host=useRef(),view=useRef(),refs=useRef()
   const [plan,setPlan]=useState(false),[available,setAvailable]=useState(true)
   refs.current={frame,next,clock}
   useEffect(()=>{
-    const v=createView(host.current,ways,lanes,refs)
+    const v=createView(host.current,ways,lanes,refs,net)
     view.current=v;setPlan(!v.is3d);setAvailable(v.is3d)
     return ()=>v.dispose()
-  },[ways,lanes])
+  },[ways,lanes,net])
   useEffect(()=>{
-    if(focus){view.current?.change(focus.arm);setPlan(!available)}
+    if(focus){view.current?.change(focus.node?focus:focus.arm);setPlan(!available)}
   },[focus])
   const change=action=>view.current?.change(action)
   return <div className="map" ref={host}>
-    <canvas role="img" aria-label={ways+'-way SUMO junction with '+lanes+' lanes per direction'} />
-    {arms(ways).map(arm=>{
+    <canvas role="img" aria-label={net?net.map.name+' · 3D network with '+net.sites.length+' signalized junctions':ways+'-way SUMO junction with '+lanes+' lanes per direction'} />
+    {net?net.lights.map(e=><span className="roadTag customTag" key={e.id} data-light={frame?.signals[e.light]||'red'}>{e.tag}</span>):arms(ways).map(arm=>{
       const {label,light}=exitInfo(frame,arm,ways)
       return <span key={arm} className="roadTag" data-light={light}>{arm}{label && <em>→ {label}</em>}</span>
     })}
@@ -173,7 +219,7 @@ export default function MapView({ways,lanes,frame,next,clock,expanded,expand,foc
       <button title="Zoom out" onClick={()=>change('out')}><Minus/></button>
       <button title="Reset camera" onClick={()=>{change('reset');setPlan(!available)}}><RotateCcw/></button>
     </div>
-    {frame && <div className="turns" title="Completed turns and through traffic"><span>↰</span>{frame.turns[0]} {ways%2===0&&<><span>↑</span>{frame.turns[1]}</>}<span>↱</span>{frame.turns[2]}</div>}
+    {frame && <div className="turns" title="Completed turns and through traffic"><span>↰</span>{frame.turns[0]} {(net||ways%2===0)&&<><span>↑</span>{frame.turns[1]}</>}<span>↱</span>{frame.turns[2]}</div>}
   </div>
 }
 

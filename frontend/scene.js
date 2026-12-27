@@ -151,7 +151,7 @@ export function ground(ways,lanes,stop,extent){
   return texture
 }
 
-function tree(p,x,z,size,i){
+export function tree(p,x,z,size,i){
   p.pole(x,1.35*size,z,.31*size,2.7*size,.31*size,0x75563e)
   const colors=[0x438545,0x579347,0x75a646,0x387c50,0x739d3f]
   for(let k=0;k<4;k++){
@@ -162,7 +162,7 @@ function tree(p,x,z,size,i){
   }
 }
 
-function building(p,x,z,width,depth,levels,index){
+export function building(p,x,z,width,depth,levels,index){
   const facade=pick([0xf5e5c9,0xc6ddd8,0xeac6a6,0xe0ddcf,0xd9c6af,0xf8ecd7],index)
   const trim=pick([0x32777d,0xdb714a,0x42759d,0xde9e3b,0xac524e],index)
   const h=levels*3.15
