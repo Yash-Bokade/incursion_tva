@@ -17,7 +17,8 @@ launch_lock = Lock()
 active = None
 
 
-def package(data, profile, intensity, seed, ways, lanes, mode):
+def package(data, profile, intensity, seed, ways, lanes, mode,
+            mix='balanced', emergency=False, corridor=False):
     net = ET.parse(network(ways,lanes))
     logic = net.find('tlLogic')
     for phase in list(logic):
@@ -34,7 +35,7 @@ def package(data, profile, intensity, seed, ways, lanes, mode):
         ET.SubElement(logic,'phase',duration='3',state=state.replace('G','y'))
     ET.SubElement(logic,'phase',duration='3',state='r'*len(order))
     routes = BytesIO()
-    make_demand(routes,profile,intensity,seed,ways)
+    make_demand(routes,profile,intensity,seed,ways,mix=mix,emergency=emergency,corridor=corridor)
     config = f"""<configuration>
     <input><net-file value="junction.net.xml"/><route-files value="traffic.rou.xml"/></input>
     <time><begin value="0"/><end value="{DURATION}"/><step-length value="0.5"/></time>

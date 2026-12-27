@@ -205,3 +205,37 @@ dialog h3{margin-top:20px;font-size:15px}
  .turnGrid td span{padding:3px}
  .roadTag em{font-size:9px}
 }
+.tuneRow{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;align-items:end}
+.rangeField,.seedField{display:flex;flex-direction:column;gap:8px}
+.rangeField>span{display:flex;justify-content:space-between;align-items:center}
+.rangeField strong{color:var(--accent);font-weight:650}
+.rangeField input[type=range]{width:100%;accent-color:var(--accent);height:5px}
+.seedBox{display:flex;align-items:center;border:1px solid #dce0e8;border-radius:10px;background:white;height:36px;overflow:hidden}
+.seedBox input{width:100%;min-width:0;border:0;padding:0 8px;background:none;font-size:13px;font-variant-numeric:tabular-nums}
+.seedBox input:focus-visible{outline:none}
+.seedBox button{width:34px;height:100%;border-left:1px solid #e6e9f1;color:#626b80}
+.seedBox button:hover{color:var(--accent);background:#f6f5ff}
+.turnStatus.emg{background:#fdecee;color:#a8202c}
+.turnStatus.wave{background:#e7f6f1;color:#086c4d}
+.fleetBar{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:#556078}
+.fleetBar span{background:#f5f6fa;padding:4px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.fleetBar b{color:var(--ink);font-weight:680}
+.fleetBar .emgPill{background:#fdecee;color:#a8202c}
+.fleetBar .emgPill b{color:#a8202c}
+.emgWatch{width:100%;height:34px;border-radius:8px;background:#fdecee;color:#b22330;font-size:12px;padding:0 10px;justify-content:center}
+.emgWatch:hover:not(:disabled){background:#fad9dd}
+.emgWatch svg.lucide{width:14px;height:14px}
+.emgAlert{background:#fdecee;color:#a8202c;border:1px solid #f7c4ca}
+.waveAlert{background:#e5f7ef;color:#076a4a;border:1px solid #bae8d4}
+.emgAlert svg.lucide,.waveAlert svg.lucide{width:15px;height:15px}
+.eventBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 21px 12px;border-top:1px solid #edf0f5;background:#fafbfe;font-size:12px;color:var(--muted)}
+.eventBar button{padding:5px 10px;border-radius:7px;background:#f1efff;color:var(--accent);font-size:12px;gap:5px}
+.eventBar button:hover{background:#e6e1ff}
+.eventBar button svg.lucide{width:13px;height:13px}
+.eventBar .emgJump{background:#fdecee;color:#b22330}
+.eventBar .emgJump:hover{background:#fad9dd}
+.metrics{grid-template-columns:repeat(3,1fr)}
+.metrics.seven{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+@media(max-width:1080px){.metrics{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:880px){.metrics,.metrics.seven{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.tuneRow{grid-template-columns:1fr}}

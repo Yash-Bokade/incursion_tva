@@ -1,4 +1,5 @@
 import json
+import traceback
 from functools import lru_cache
 from threading import Lock
 from typing import Literal
@@ -19,11 +20,13 @@ lock = Lock()
 
 def settings(profile: Literal['office','school','market','weekend']='office',
              intensity: int = Query(100,ge=50,le=150), seed: int = Query(27,ge=0,le=999999),
-             outage: bool=False, ways: int=Query(4,ge=4,le=8), lanes: int=Query(2,ge=1,le=4)):
-    return profile,intensity,seed,outage,ways,lanes
+             outage: bool=False, ways: int=Query(4,ge=4,le=8), lanes: int=Query(2,ge=1,le=4),
+             mix: Literal['balanced','two_wheeler','freight']='balanced',
+             emergency: bool=False, corridor: bool=False):
+    return profile,intensity,seed,outage,ways,lanes,mix,emergency,corridor
 
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=12)
 def compute(*options):
     return json.dumps(list(simulate(*options)),separators=(',',':'))
 
@@ -32,14 +35,18 @@ def compute(*options):
 def run(options=Depends(settings)):
     """Every second, in [adaptive, fixed] order."""
     with lock:
-        return Response(compute(*options),media_type='application/json')
+        try:
+            return Response(compute(*options),media_type='application/json')
+        except Exception as exc:
+            traceback.print_exc()
+            raise HTTPException(500, f'{type(exc).__name__}: {exc}') from exc
 
 
 def replay(options, mode):
-    profile,intensity,seed,_,ways,lanes = options
+    profile,intensity,seed,_,ways,lanes,mix,emergency,corridor = options
     with lock:
         data = json.loads(compute(*options))
-    return package(data,profile,intensity,seed,ways,lanes,mode)
+    return package(data,profile,intensity,seed,ways,lanes,mode,mix=mix,emergency=emergency,corridor=corridor)
 
 
 @app.get('/api/sumo.zip')

@@ -17,12 +17,12 @@ class Crossings:
     def count(self):
         return sum(g[2] for g in self.waiting)
 
-    def step(self, now, group, controller, readings, occupied):
+    def step(self, now, group, controller, readings, occupied, emergency=None):
         if group:
             self.waiting.append(group.copy())
             self.total += group[2]
         oldest = now-self.waiting[0][0] if self.waiting else 0
-        controller.tick(now,readings,self.count(),oldest,occupied)
+        controller.tick(now,readings,self.count(),oldest,occupied,emergency=emergency)
         if controller.phase == 'walk':
             for g in self.waiting:
                 g[4] = now

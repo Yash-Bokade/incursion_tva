@@ -4,11 +4,13 @@ import {arms,exitInfo,phaseSummary} from './turns'
 
 function reason(frame,mode){
   if(!frame.decision) return 'All vehicle signals are red. The controller will check demand again before releasing traffic.'
-  if(mode) return 'Fixed timing serves each road in order. Switching to Adaptive enables shared greens.'
-  const {jump,scheduled,queues}=frame.decision
+  if(mode) return 'Fixed timing serves each road in order. Switching to Adaptive enables shared greens and emergency preemption.'
+  const {jump,scheduled,queues,emergency,corridor}=frame.decision
   if(!Object.keys(queues).length) return 'A sensor reading was missing or inconsistent. This phase follows the fixed plan.'
+  if(emergency) return 'An emergency vehicle was detected on Road '+emergency+'. Adaptive control safely clears the junction and grants immediate priority to Road '+emergency+'.'
   const [a,b]=Object.values(queues).sort((a,b)=>b-a)
   if(jump) return 'Road '+frame.axis+' had '+a+' waiting versus '+b+' on the next busiest road. It moved ahead of '+scheduled+'. The normal order resumes after this priority phase.'
+  if(corridor) return 'Road '+frame.axis+' is synchronized with the upstream corridor green wave, extending arterial green time within safe bounds while sharing compatible exits.'
   return 'Road '+frame.axis+' leads this phase in the normal rotation. Other roads can use the listed exits at the same time if their routes are compatible.'
 }
 

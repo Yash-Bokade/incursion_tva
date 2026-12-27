@@ -17,8 +17,22 @@ export function exitInfo(frame, arm, ways) {
 
 export function priorityEvents(data) {
   if (!data) return []
-  return data.flatMap(([f],t)=> f.phase==='green' && f.decision?.jump &&
+  return data.flatMap(([f],t)=> f.phase==='green' && f.decision?.jump && !f.decision?.emergency &&
     data[t-1]?.[0].phase!=='green' ? [t] : [])
+}
+
+export function emergencyEvents(data, mode=0) {
+  if (!data) return []
+  const seen = new Set(), events = []
+  data.forEach((pair,t)=>{
+    for(const v of pair[mode].vehicles||[]){
+      if((v[2]==='ambulance'||v[2]==='fire') && !seen.has(v[0])){
+        seen.add(v[0])
+        events.push({t, arm:v[1].charCodeAt(0)-65, kind:v[2]})
+      }
+    }
+  })
+  return events
 }
 
 export function phaseSummary(frame) {
@@ -27,9 +41,11 @@ export function phaseSummary(frame) {
   if (frame.phase==='clearance') return 'Pedestrian clearance'
   if (frame.phase==='all-red') return 'All roads stopped'
   if (frame.phase==='amber') return 'Clearing junction'
+  if (frame.decision?.emergency) return 'Emergency priority · Road '+frame.axis
   if (frame.decision?.jump) return frame.axis+' gets priority over '+frame.decision.scheduled
   const n = new Set(frame.routes.map(r=>r[0])).size
-  return n===1 ? 'Road '+frame.axis+' only' : n+' roads with green'
+  const base = n===1 ? 'Road '+frame.axis+' only' : n+' roads with green'
+  return frame.decision?.corridor ? base+' · Green wave' : base
 }
 
 

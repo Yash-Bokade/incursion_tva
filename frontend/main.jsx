@@ -1,12 +1,13 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Activity, ExternalLink, BarChart3, BriefcaseBusiness, CarFront,
-  ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Download, Footprints,
-  GraduationCap, LayoutDashboard, Pause, Play, RotateCcw, Settings2, ShoppingBasket,
-  Trees, X, LoaderCircle, Timer, RadioTower} from 'lucide-react'
+  ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Download, FastForward,
+  Footprints, Fuel, GraduationCap, LayoutDashboard, Leaf, LoaderCircle, Pause,
+  Play, RadioTower, RotateCcw, Route, Settings2, ShoppingBasket, Shuffle,
+  Siren, Timer, Trees, X} from 'lucide-react'
 import { loadRun, viewSumo, saveSumo } from './replay'
 import TurnDetails from './TurnDetails'
-import {exitInfo,phaseSummary,priorityEvents} from './turns'
+import {emergencyEvents,exitInfo,phaseSummary,priorityEvents} from './turns'
 import MapView from './Map'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
@@ -15,17 +16,32 @@ const profiles = {
   office:['Office rush',BriefcaseBusiness],school:['School rush',GraduationCap],
   market:['Market hours',ShoppingBasket],weekend:['Weekend',Trees]
 }
-const metrics = [
+const mixes = {
+  balanced:'Balanced Indian mix',
+  two_wheeler:'Two-wheeler surge',
+  freight:'Heavy & bus corridor'
+}
+const allMetrics = [
   ['Avg. vehicle wait','s',Clock3,'#7152e8'],
   ['Avg. queue length','veh',CarFront,'#3382e8'],
   ['Pedestrian wait','s',Footprints,'#e48c25'],
-  ['Throughput','veh/h',ChartNoAxesCombined,'#0aa788']
+  ['Throughput','veh/h',ChartNoAxesCombined,'#0aa788'],
+  ['Est. fuel used','L',Fuel,'#d96b27'],
+  ['CO₂ emissions','kg',Leaf,'#19945a'],
+  ['Emergency wait','s',Siren,'#dc3545']
 ]
 const time = t=>[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')
-const pretty=(val,i)=>val.toLocaleString('en-US',{minimumFractionDigits:i===3?0:1})
+const pretty=(val,i)=>{
+  if(val===undefined||val===null) return '—'
+  const digits=i===3?0:(i===4||i===5)?2:1
+  return val.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits})
+}
 
-function Settings({ways,setWays,lanes,setLanes,profile,setProfile,mode,setMode,outage,setOutage}) {
+function Settings({ways,setWays,lanes,setLanes,profile,setProfile,mix,setMix,
+  intensity,setIntensity,seed,setSeed,mode,setMode,outage,setOutage,
+  emergency,setEmergency,corridor,setCorridor}) {
   const Icon = profiles[profile][1]
+  const offline = !!window.tvaReplays
   return <section className="card settings">
     <h2><Settings2/> Simulation settings</h2>
     <div className="layoutRow">
@@ -45,19 +61,51 @@ function Settings({ways,setWays,lanes,setLanes,profile,setProfile,mode,setMode,o
         {Object.entries(profiles).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}
       </select><ChevronDown/></span>
     </label>
+    {!offline && <>
+      <label>Vehicle mix
+        <span className="select"><CarFront/><select value={mix} onChange={e=>setMix(e.target.value)}>
+          {Object.entries(mixes).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        </select><ChevronDown/></span>
+      </label>
+      <div className="tuneRow">
+        <label className="rangeField">
+          <span>Demand intensity <strong>{intensity}%</strong></span>
+          <input type="range" min="50" max="150" step="10" value={intensity}
+            onChange={e=>setIntensity(Number(e.target.value))}/>
+        </label>
+        <label className="seedField">
+          <span>Seed</span>
+          <div className="seedBox">
+            <input type="number" min="0" max="999999" value={seed}
+              onChange={e=>setSeed(Math.max(0,Math.min(999999,Number(e.target.value)||0)))}/>
+            <button type="button" title="Randomize seed" onClick={()=>setSeed(Math.floor(1+Math.random()*9999))}>
+              <Shuffle/>
+            </button>
+          </div>
+        </label>
+      </div>
+    </>}
     <div>Signal control
       <div className="segment">
         <button aria-pressed={!mode} onClick={()=>setMode(0)}><Activity/> Adaptive</button>
         <button aria-pressed={!!mode} onClick={()=>setMode(1)}><Timer/> Fixed-time</button>
       </div>
     </div>
+    {!offline && <>
+      <button role="switch" aria-checked={emergency} className="switch" onClick={()=>setEmergency(!emergency)}>
+        <Siren/>Emergency priority <small>Ambulance &amp; fire</small><span/>
+      </button>
+      <button role="switch" aria-checked={corridor} className="switch" onClick={()=>setCorridor(!corridor)}>
+        <Route/>Corridor green wave <small>Platoon sync</small><span/>
+      </button>
+    </>}
     <button role="switch" aria-checked={outage} className="switch" onClick={()=>setOutage(!outage)}>
       <RadioTower/>Sensor outage <small>02:00–04:00</small><span/>
     </button>
   </section>
 }
 
-function Phases({frame,ways,data,mode,tick,watch,showTurns}) {
+function Phases({frame,ways,data,mode,tick,watch,showTurns,emergency,emgEvents}) {
   const [size,setSize]=useState(4)
   const crossings=React.useMemo(()=>{
     const groups=[[],[],[],[],[]]
@@ -67,8 +115,11 @@ function Phases({frame,ways,data,mode,tick,watch,showTurns}) {
     return groups
   },[data,mode])
   const match=crossings[size].find(g=>g.t>tick) || crossings[size][0]
+  const nextEmg=emgEvents.find(g=>g.t>tick) || emgEvents[0]
   const cross=frame?.phase==='walk',clear=frame?.phase==='clearance'
   const moving=frame?.groups.filter(g=>g[4]>=0).reduce((n,g)=>n+g[2],0)||0
+  const fleet=frame?.fleet||{}
+  const emgCount=(fleet.ambulance||0)+(fleet.fire||0)
   return <section className="card status">
     <h2><Activity/>Signal status
       {frame && <span className="countdown"><Clock3/>{frame.left}s</span>}
@@ -82,9 +133,17 @@ function Phases({frame,ways,data,mode,tick,watch,showTurns}) {
         </div>
       })}
     </div>
-    <button className={'turnStatus'+(frame?.decision?.jump?' rush':'')} disabled={!frame} onClick={showTurns}>
+    <button className={'turnStatus'+(frame?.decision?.emergency?' emg':frame?.decision?.jump?' rush':frame?.decision?.corridor?' wave':'')}
+      disabled={!frame} onClick={showTurns}>
       <span>{phaseSummary(frame)}</span><strong>Turn details ›</strong>
     </button>
+    {frame && <div className="fleetBar" aria-label="Active vehicle mix">
+      <span title="Two-wheelers"><b>{fleet.motorcycle||0}</b> 2W</span>
+      <span title="Auto-rickshaws"><b>{fleet.auto||0}</b> Auto</span>
+      <span title="Cars"><b>{fleet.car||0}</b> Car</span>
+      <span title="Buses"><b>{fleet.bus||0}</b> Bus</span>
+      {(emergency || emgCount>0) && <span className="emgPill" title="Emergency vehicles"><b>{emgCount}</b> Emg</span>}
+    </div>}
     <div className="signal"><Footprints/>Pedestrians <small>{frame?.pedestrians??0} waiting{moving?' · '+moving+' crossing':''}</small>
       <span className={'lamp '+(cross?'Walk':clear?'Amber':'Wait')}>{cross?'Walk':clear?'Clear':'Wait'}</span>
     </div>
@@ -94,6 +153,9 @@ function Phases({frame,ways,data,mode,tick,watch,showTurns}) {
       </select><ChevronDown/></span>
       <button disabled={!match} onClick={()=>watch(match)}><Play/>{match||!data?'Watch crossing':'No crossing'}</button>
     </div>
+    {emergency && <button className="emgWatch" disabled={!nextEmg} onClick={()=>watch(nextEmg, 0)}>
+      <Siren/>{nextEmg?'Watch emergency ('+nextEmg.kind+' @ '+time(nextEmg.t)+')':'No emergency in run'}
+    </button>}
   </section>
 }
 
@@ -130,55 +192,60 @@ function Sparkline({values,color,index}){
   </svg>
 }
 
-function Metrics({data,mode,tick}){
+function Metrics({data,mode,tick,emergency}){
+  const activeMetrics=emergency?allMetrics:allMetrics.slice(0,6)
   const frames=data?.slice(Math.max(0,tick-90),tick+1)
-  return <div className="metrics">{metrics.map(([label,unit,Icon,color],i)=>
+  return <div className={'metrics'+(emergency?' seven':'')}>{activeMetrics.map(([label,unit,Icon,color],i)=>
     <section className="card metric" key={label} style={{'--tone':color}}>
       <div><span><Icon/></span>{label}</div>
       <div className="value">{data?pretty(data[tick][mode].metrics[i],i):'—'}<small>{unit}</small>
-        {frames && <Sparkline index={i} color={color} values={frames.map(pair=>pair[mode].metrics[i])}/>}
+        {frames && <Sparkline index={i} color={color} values={frames.map(pair=>pair[mode].metrics[i]??0)}/>}
       </div>
     </section>)}</div>
 }
 
-function save(data,profile,outage,ways,lanes){
-  const rows=['scenario,outage,seed,second,plan,phase,lead,permitted_routes,priority_jump,scheduled,link_states,avg_vehicle_wait_s,avg_queue_vehicles,avg_pedestrian_wait_s,throughput_veh_h,passed,ways,lanes_per_direction,left,through,right,'+Object.keys(data[0][0].queues).map(k=>'queue_'+k).join(',')]
-  data.forEach((pair,t)=>pair.forEach((r,i)=>rows.push([profile,outage,27,t,i?'fixed':'adaptive',r.phase,r.decision?r.axis:'',r.routes.join(' '),!!r.decision?.jump,r.decision?.scheduled||'',r.signals,...r.metrics,r.passed,ways,lanes,...r.turns,...Object.values(r.queues)].join(','))))
+function save(data,settings){
+  const {profile,outage,ways,lanes,intensity,seed,mix,emergency,corridor}=settings
+  const rows=['scenario,mix,intensity_pct,corridor,emergency,outage,seed,second,plan,phase,lead,permitted_routes,priority_jump,emergency_active,scheduled,link_states,avg_vehicle_wait_s,avg_queue_vehicles,avg_pedestrian_wait_s,throughput_veh_h,est_fuel_l,co2_kg,emergency_wait_s,passed,ways,lanes_per_direction,left,through,right,'+Object.keys(data[0][0].queues).map(k=>'queue_'+k).join(',')]
+  data.forEach((pair,t)=>pair.forEach((r,i)=>rows.push([profile,mix,intensity,corridor,emergency,outage,seed,t,i?'fixed':'adaptive',r.phase,r.decision?r.axis:'',r.routes.join(' '),!!r.decision?.jump,r.decision?.emergency||'',r.decision?.scheduled||'',r.signals,r.metrics[0],r.metrics[1],r.metrics[2],r.metrics[3],r.metrics[4]??0,r.metrics[5]??0,r.metrics[6]??0,r.passed,ways,lanes,...r.turns,...Object.values(r.queues)].join(','))))
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}))
-  a.download='tva-'+ways+'x'+lanes+'-'+profile+(outage?'-outage':'')+'.csv'
+  a.download='tva-'+ways+'x'+lanes+'-'+profile+(outage?'-outage':'')+(emergency?'-emg':'')+'.csv'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 
-function Comparison({data,profile,outage,ways,lanes}){
+function Comparison({data,settings}){
+  const {profile,outage,ways,lanes,intensity,seed,mix,emergency,corridor}=settings
   const [index,setIndex]=useState(0)
+  const activeMetrics=emergency?allMetrics:allMetrics.slice(0,6)
   const [a,b]=data.at(-1)
-  const max=Math.max(1,...data.flatMap(pair=>pair.map(f=>f.metrics[index])))
+  const max=Math.max(1,...data.flatMap(pair=>pair.map(f=>f.metrics[index]??0)))
   return <>
     <div className="heading">
-      <div><h1>Run comparison</h1><p>{profiles[profile][0]} · {ways}-way · {lanes} {lanes===1?'lane':'lanes'} per direction · 10 minutes · Seed 27{outage?' · Sensor outage from 02:00 to 04:00':''}</p></div>
-      <button className="primary" onClick={()=>save(data,profile,outage,ways,lanes)}><Download/>Export CSV</button>
+      <div><h1>Run comparison</h1><p>{profiles[profile][0]} · {mixes[mix]} · {intensity}% demand · {ways}-way · {lanes} {lanes===1?'lane':'lanes'}/dir · Seed {seed}{corridor?' · Corridor wave':''}{emergency?' · Emergency priority':''}{outage?' · Sensor outage 02:00–04:00':''}</p></div>
+      <button className="primary" onClick={()=>save(data,settings)}><Download/>Export CSV</button>
     </div>
     <section className="card table">
       <table><thead><tr><th>Performance</th><th>Adaptive</th><th>Fixed-time</th><th>Adaptive vs. fixed</th></tr></thead>
-        <tbody>{metrics.map(([name,unit,Icon],i)=>{
-          const diff=a.metrics[i]-b.metrics[i]
-          const percent=b.metrics[i]?diff/b.metrics[i]*100:null
+        <tbody>{activeMetrics.map(([name,unit,Icon],i)=>{
+          const av=a.metrics[i]??0, bv=b.metrics[i]??0
+          const diff=av-bv
+          const percent=bv?diff/bv*100:null
           return <tr key={name}><td><Icon/>{name} <small>({unit})</small></td>
-            <td>{pretty(a.metrics[i],i)}</td><td>{pretty(b.metrics[i],i)}</td>
+            <td>{pretty(av,i)}</td><td>{pretty(bv,i)}</td>
             <td className={!diff?'':(diff>0)===(i===3)?'better':'worse'}>{percent===null?'—':(percent>0?'+':'')+percent.toFixed(1)+'%'}</td></tr>
         })}</tbody>
       </table>
     </section>
     <section className="card chart">
       <div className="chartHeader"><span className="select"><select aria-label="Metric" value={index} onChange={e=>setIndex(Number(e.target.value))}>
-        {metrics.map(([name,unit],i)=><option key={name} value={i}>{name} ({unit})</option>)}</select><ChevronDown/></span>
+        {activeMetrics.map(([name,unit],i)=><option key={name} value={i}>{name} ({unit})</option>)}</select><ChevronDown/></span>
         <div><i/>Adaptive<i/>Fixed-time</div></div>
       <div className="chartBody">
-        {[1,.75,.5,.25,0].map(v=><div className="gridline" style={{bottom:v*100+'%'}} key={v}><span>{(max*v).toFixed(index===3?0:1)}</span></div>)}
-        <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-label={metrics[index][0]+' over 10 minutes'}>
-          {[1,0].map(m=><polyline key={m} points={data.map((pair,t)=>t+','+(200-200*pair[m].metrics[index]/max)).join(' ')}
+        {[1,.75,.5,.25,0].map(v=><div className="gridline" style={{bottom:v*100+'%'}} key={v}><span>{(max*v).toFixed(index===3?0:(index===4||index===5)?2:1)}</span></div>)}
+        <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-label={activeMetrics[index][0]+' over 10 minutes'}>
+          {[1,0].map(m=><polyline key={m} points={data.map((pair,t)=>t+','+(200-200*(pair[m].metrics[index]??0)/max)).join(' ')}
             stroke={m?'#8a9caf':'#6644ed'} strokeWidth="2.5" fill="none" vectorEffect="non-scaling-stroke" strokeLinejoin="round"/>)}
         </svg>
         <div className="axis">{[0,2,4,6,8,10].map(m=><span key={m}>{time(m*60)}</span>)}</div>
@@ -193,16 +260,14 @@ function Help({close}){
   useEffect(()=>{dialog.current.showModal()},[])
   return <dialog ref={dialog} onClose={close}>
     <h2>About Junction Lab <button onClick={close} aria-label="Close"><X/></button></h2>
-    <p>Pick 4–8 roads and 1–4 lanes per direction. Roads are lettered clockwise from north. SUMO vehicles turn left and right. Even layouts also have straight routes. Adaptive control selects compatible routes on several roads at once. Only exits shown on the green labels may move. Turn details shows the left, through and right permissions.</p>
+    <p>Pick 4–8 roads, 1–4 lanes per direction, vehicle mix, and demand intensity. Roads are lettered clockwise from north. SUMO models non-lane-based mixed Indian traffic (two-wheelers, auto-rickshaws, cars, buses, and optional ambulances/fire trucks) using the sublane model.</p>
     <h3>Explore a run</h3>
-    <p>Each scenario runs twice with the same arrivals. Playback begins at 01:55. Drag to orbit, scroll to zoom or select 3D view for an overhead plan. Use Watch crossing to zoom to the next matching group at normal speed. Reset camera restores the whole junction. The road letters show signal colours. The numbers below them are queued vehicles. The arrows count completed movements. Scrub to any second or switch controllers to compare the two runs. The clock beside Signal status counts down the current phase.</p>
-    <p>The controller checks vehicle order in each lane and scores compatible movements by the number and size of vehicles that can get through, their waiting time and position. A stopped vehicle cannot pass the one ahead of it on red.</p>
-    <p>Only a queue above 10 vehicles and at least 1.75 times the second-largest queue can take priority. A surge can end an adaptive green after 12 seconds. Amber, all-red, occupied junctions and pedestrian clearance always come first.</p>
-    <p>Adaptive greens last 12–42 seconds. Fixed greens last 26 seconds. Amber and all-red each last at least 3 seconds. Solo walkers, pairs, trios and families get 5 seconds to start, then 14–28 seconds to clear, depending on road width.</p>
-    <p>The outage removes the north sensor for two minutes. Adaptive control switches to preset timings at the next phase decision. Current phases finish first.</p>
+    <p>Each scenario runs twice with the same arrivals. Playback begins at 01:55. Drag to orbit, scroll to zoom or select 3D view for an overhead plan. Use Watch crossing or Watch emergency to zoom to the next event.</p>
+    <p>The adaptive controller checks vehicle order in each lane and scores compatible movements by the number and size of vehicles that can get through, their waiting time, and position. Emergency vehicles trigger rapid safe preemption after a 6 s minimum green and full amber/all-red clearance. Corridor green wave synchronizes arterial approaches with upstream 60 s signal platoons.</p>
+    <p>Only a queue above 10 vehicles and at least 1.75 times the second-largest queue can take normal priority. Amber, all-red, occupied junctions and pedestrian clearance always come first.</p>
+    <p>The outage removes the north sensor for two minutes (02:00–04:00). Adaptive control switches to preset timings at the next phase decision until sensor data recovers.</p>
     <h3>Reading the metrics</h3>
-    <p>Wait is cumulative stopped time per vehicle admitted, or time waiting per pedestrian request, including those still waiting. Queue length averages stopped vehicles across the whole junction over time. Throughput converts crossings so far to an hourly rate. Trends show up to the last 90 seconds.</p>
-    <p>For simulation only. The geometry, demand and timings are illustrative.</p>
+    <p>Wait is cumulative stopped time per vehicle admitted, pedestrian request, or emergency vehicle. Fuel (L) and CO₂ (kg) are estimated second-by-second from vehicle classes and idling vs. moving states. Trends show up to the last 90 seconds.</p>
   </dialog>
 }
 
@@ -210,21 +275,25 @@ function App(){
   const [details,setDetails]=useState(false)
   const [focus,setFocus]=useState(null)
   const [ways,setWays]=useState(4), [lanes,setLanes]=useState(3), [viewer,setViewer]=useState(false)
-  const [profile,setProfile]=useState('office'), [mode,setMode]=useState(0)
-  const [outage,setOutage]=useState(false), [compare,setCompare]=useState(false)
+  const [profile,setProfile]=useState('office'), [mix,setMix]=useState('balanced')
+  const [intensity,setIntensity]=useState(100), [seed,setSeed]=useState(27)
+  const [mode,setMode]=useState(0)
+  const [outage,setOutage]=useState(false), [emergency,setEmergency]=useState(false), [corridor,setCorridor]=useState(false)
+  const [compare,setCompare]=useState(false)
   const [playing,setPlaying]=useState(true), [speed,setSpeed]=useState(1)
   const [tick,setTick]=useState(115), clock=useRef(115)
-  const [data,setData]=useState(null), [error,setError]=useState(false), [retry,setRetry]=useState(0)
+  const [data,setData]=useState(null), [error,setError]=useState(''), [retry,setRetry]=useState(0)
   const [help,setHelp]=useState(false), [expanded,setExpanded]=useState(false)
+  const runSettings={profile,outage,ways,lanes,intensity,seed,mix,emergency,corridor}
   function seek(t){clock.current=t;setTick(t)}
   useEffect(()=>{
     const controller=new AbortController()
-    setError(false);setData(null);setFocus(null);seek(115)
-    const start=setTimeout(()=>loadRun({profile,outage,ways,lanes},controller.signal)
+    setError('');setData(null);setFocus(null);seek(115)
+    const start=setTimeout(()=>loadRun(runSettings,controller.signal)
       .then(frames=>{if(!controller.signal.aborted)setData(frames)})
-      .catch(e=>{if(e.name!=='AbortError' && !controller.signal.aborted)setError(true)}),200)
+      .catch(e=>{if(e.name!=='AbortError' && !controller.signal.aborted)setError(e.message||'SUMO run failed.')}),200)
     return ()=>{clearTimeout(start);controller.abort()}
-  },[profile,outage,retry,ways,lanes])
+  },[profile,outage,retry,ways,lanes,intensity,seed,mix,emergency,corridor])
   useEffect(()=>{
     function key(e){if(e.key==='Escape')setExpanded(false)}
     window.addEventListener('keydown',key)
@@ -244,7 +313,9 @@ function App(){
     return ()=>cancelAnimationFrame(id)
   },[playing,data,speed,compare,help,viewer,details])
   const events=React.useMemo(()=>priorityEvents(data),[data])
+  const emgEvents=React.useMemo(()=>emergencyEvents(data,mode),[data,mode])
   const frame=data?.[tick][mode]
+  const nextJump=events.find(t=>t>tick)??events[0]
   return <>
     <header><div className="wrap">
       <div className="brand"><img width="35" src="/logo.svg" alt=""/>TVA</div>
@@ -256,7 +327,7 @@ function App(){
       <button title="About the simulation" className="help" onClick={()=>setHelp(true)}><CircleHelp/></button>
     </div></header>
     <main className="wrap">
-      {compare && data?<Comparison {...{data,profile,outage,ways,lanes}}/>:<>
+      {compare && data?<Comparison data={data} settings={runSettings}/>:<>
         <div className="heading">
           <h1>Junction simulation</h1>
           <div className="actions">
@@ -272,9 +343,11 @@ function App(){
         <div className="workspace">
           <section className={'card player'+(expanded?' full':'')}>
             <MapView {...{ways,lanes,frame,clock,expanded,focus}} next={data?.[tick+1]?.[mode]} expand={()=>setExpanded(!expanded)}/>
+            {frame?.decision?.emergency && <div className="alert emgAlert"><Siren/>Emergency preemption · Road {frame.decision.emergency}</div>}
+            {!frame?.decision?.emergency && frame?.decision?.corridor && <div className="alert waveAlert"><Route/>Corridor green wave active</div>}
             {frame?.fallback && <div className="alert">Sensor fallback · Fixed timing</div>}
             {!data && <div className="loading"><div>{error?
-              <>SUMO run failed. <button onClick={()=>setRetry(retry+1)}>Retry</button></>:
+              <>{error} <button onClick={()=>setRetry(retry+1)}>Retry</button></>:
               <><LoaderCircle/> Simulating both signal plans…</>}</div></div>}
             <div className="timeline">
               <button onClick={()=>{if(tick===600)seek(0);setPlaying(!playing)}} disabled={!data} title={playing?'Pause playback':'Play simulation'}>
@@ -284,21 +357,27 @@ function App(){
                 style={{'--seek':(data?tick/6:0)+'%'}} onChange={e=>{seek(Number(e.target.value));setPlaying(false)}}/>
               10:00
             </div>
+            {data && (events.length>0 || outage || emgEvents.length>0) && <div className="eventBar">
+              <span>Quick jump:</span>
+              {events.length>0 && <button onClick={()=>{seek(nextJump);setPlaying(true)}}><FastForward/>Priority jump · {time(nextJump)}</button>}
+              {emgEvents.length>0 && <button className="emgJump" onClick={()=>{const ev=emgEvents.find(g=>g.t>tick)||emgEvents[0];seek(ev.t+1);setSpeed(1);setPlaying(true);setFocus({...ev})}}><Siren/>Emergency · {time((emgEvents.find(g=>g.t>tick)||emgEvents[0]).t)}</button>}
+              {outage && <button onClick={()=>{seek(120);setPlaying(true)}}><RadioTower/>Outage · 02:00</button>}
+            </div>}
           </section>
           <aside>
-            <Settings {...{ways,setWays,lanes,setLanes,profile,setProfile,mode,setMode,outage,setOutage}}/>
-            <Phases {...{frame,ways,data,mode,tick}} showTurns={()=>setDetails(true)} watch={event=>{
-              seek(event.t+2);setSpeed(1);setPlaying(true);setFocus({...event})
+            <Settings {...{ways,setWays,lanes,setLanes,profile,setProfile,mix,setMix,intensity,setIntensity,seed,setSeed,mode,setMode,outage,setOutage,emergency,setEmergency,corridor,setCorridor}}/>
+            <Phases {...{frame,ways,data,mode,tick,emergency,emgEvents}} showTurns={()=>setDetails(true)} watch={(event,offset=2)=>{
+              seek(event.t+offset);setSpeed(1);setPlaying(true);setFocus({...event})
               if(window.innerWidth<880)document.querySelector('.player')?.scrollIntoView({block:'center'})
             }}/>
           </aside>
         </div>
-        <div className="sectionTitle"><h2>Performance metrics</h2><span>{mode?'Fixed-time':'Adaptive'} control</span></div>
-        <Metrics {...{data,mode,tick}}/>
+        <div className="sectionTitle"><h2>Performance metrics</h2><span>{mode?'Fixed-time':'Adaptive'} control{corridor?' · Green wave':''}</span></div>
+        <Metrics {...{data,mode,tick,emergency}}/>
       </>}
     </main>
     {details && frame && <TurnDetails {...{frame,mode,ways,events,tick,seek,time}} close={()=>setDetails(false)}/>}
-    {viewer && <Viewer settings={{ways,lanes,profile,outage}} mode={mode} close={()=>setViewer(false)}/>}
+    {viewer && <Viewer settings={runSettings} mode={mode} close={()=>setViewer(false)}/>}
     {help && <Help close={()=>setHelp(false)}/>}
   </>
 }
