@@ -11,6 +11,7 @@ import MapStudio from './MapStudio'
 import MapView from './Map'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
+import './studio.css'
 
 const profiles = {
   office:['Office rush',BriefcaseBusiness],school:['School rush',GraduationCap],
@@ -213,7 +214,7 @@ function App(){
   const [route,setRoute]=useState(location.hash)
   const studio=route==='#maps'
   useEffect(()=>{
-    const navigate=()=>{setRoute(location.hash);setExpanded(false);setCompare(location.hash==='#comparison')}
+    const navigate=()=>{setRoute(location.hash);setExpanded(false)}
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
@@ -221,7 +222,8 @@ function App(){
   const [focus,setFocus]=useState(null)
   const [ways,setWays]=useState(4), [lanes,setLanes]=useState(3), [viewer,setViewer]=useState(false)
   const [profile,setProfile]=useState('office'), [mode,setMode]=useState(0)
-  const [outage,setOutage]=useState(false), [compare,setCompare]=useState(location.hash==='#comparison')
+  const [outage,setOutage]=useState(false)
+  const compare=route==='#comparison'
   const [playing,setPlaying]=useState(true), [speed,setSpeed]=useState(1)
   const [tick,setTick]=useState(115), clock=useRef(115)
   const [data,setData]=useState(null), [error,setError]=useState(false), [retry,setRetry]=useState(0)

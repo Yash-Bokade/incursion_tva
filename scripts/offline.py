@@ -1,6 +1,5 @@
 """Package all road layouts and native SUMO replays into a double-clickable local demo."""
 import gzip
-
 import json
 from .records import key, variants, path, prepare
 from backend.simulation import ROOT

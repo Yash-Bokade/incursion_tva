@@ -2,7 +2,6 @@ import React,{useEffect,useRef,useState} from 'react'
 import {Download, Upload,Save,Plus,Trash2,Undo2,Redo2,Route,MousePointer2,
   Play,Square,Layers,SlidersHorizontal,MapPin,Split,Check,FolderOpen} from 'lucide-react'
 import {templates,planarize,snap,connect,remove,projection,neighbors,junction,radius,paths} from './roads'
-import './studio.css'
 
 const key='tva.maps.v1'
 function read(){
@@ -42,7 +41,8 @@ function Surface({map,selected,preview}){
     })}
     {map.nodes.map(([x,y],i)=>{
       const kind=junction(map,i),links=neighbors(map,i)
-      const r=kind==='roundabout'?radius(map,i):Math.max(...links.map(([,l])=>l*10+3),5)+(links.length>=3?12:0)
+      const width=Math.max(...links.map(([,l])=>l*10+3),5)
+      const r=kind==='roundabout'?radius(map,i):width+(links.length>=3?9:0)
       return <g key={i} transform={'translate('+x+' '+y+')'}>
         {links.length>1&&<circle r={r} fill={asphalt}/>}
         {kind==='roundabout'&&<>
@@ -52,7 +52,17 @@ function Surface({map,selected,preview}){
         </>}
         {kind==='signal'&&links.map(([j,l])=>{
           const [u,v]=map.nodes[j]
-          return <g key={j} transform={'rotate('+Math.atan2(v-y,u-x)*180/Math.PI+')'}>
+          // Move zebra crossings beyond the overlap of two oblique roads.
+          const heading=Math.atan2(v-y,u-x)
+          let setback=r
+          for(const [other,lanes] of links){
+            if(other===j)continue
+            const [a,b]=map.nodes[other]
+            const angle=Math.acos(Math.min(1,Math.cos(Math.atan2(b-y,a-x)-heading)))
+            if(angle<Math.PI/2)setback=Math.max(setback,Math.min(95,(lanes*10+5+l*10*Math.cos(angle))/Math.sin(angle)))
+          }
+          if(setback+12>=Math.hypot(v-y,u-x))return null
+          return <g key={j} transform={'rotate('+heading*180/Math.PI+') translate('+(setback-r)+' 0)'}>
             <path d={'M'+(r+4)+' '+(-10*l)+'v'+20*l} stroke="#f4f6f9" strokeWidth="7" strokeDasharray="2.5 2.5"/>
             <path d={'M'+(r+12)+' 1v'+(l*10-1)} stroke="#fff" strokeWidth="2"/>
           </g>
@@ -95,7 +105,7 @@ export default function MapStudio(){
       reset();setBefore([...before.slice(-39),map]);setAfter([]);setMap(clean);select(focus)
     }catch(error){setDrag(null);say(error.message)}
   }
-  function open(next){change(next);setTool(next.roads.length?'move':'draw')}
+  function open(next){change(next);setLanes(2);setTool(next.roads.length?'move':'draw')}
   function undo(){
     if(!before.length)return
     reset();setAfter([map,...after]);setMap(before.at(-1));setBefore(before.slice(0,-1))
@@ -165,7 +175,7 @@ export default function MapStudio(){
       open(planarize(JSON.parse(await file.text())))
     }catch{say('Choose a valid TVA map JSON file.')}
   }
-  const hint=preview?'Illustrative routes only. Signals and queues are simulated separately in SUMO.':
+  const hint=preview?'Illustrative routes only. Export JSON for a local SUMO run with signals and queues.':
     drawing?start?'Tap the end of the road. Escape cancels.':'Tap two points to connect them. Crossings join automatically.':
     'Drag a point to reshape roads. Select a road to edit its lanes.'
   return <main className="wrap studio">
@@ -231,9 +241,9 @@ export default function MapStudio(){
         </section>
         <section className="card presets">
           <h2><Layers/>Layouts<button onClick={()=>open({name:'Untitled map',nodes:[],roads:[]})}><Plus/>New map</button></h2>
-          {templates.map((m,i)=><button key={i} aria-pressed={map.name===m.name} onClick={()=>open(m)}>
+          {templates.map((m,i)=><button key={i} aria-pressed={JSON.stringify(map)===JSON.stringify(m)} onClick={()=>open(m)}>
             <Thumbnail map={m}/><span>{m.name}<small>{['Offset northeast arm','Clockwise circulation','Three linked crossings'][i]}</small></span>
-            {map.name===m.name&&<Check/>}</button>)}
+            {JSON.stringify(map)===JSON.stringify(m)&&<Check/>}</button>)}
           {saved.length>0&&<><h2><FolderOpen/>Saved maps</h2>{saved.map((m,i)=><div key={i} className="savedMap">
             <button onClick={()=>open(m)}>{m.name}</button>
             <button title={'Remove saved '+m.name} onClick={()=>setSaved(saved.filter(s=>s!==m))}><Trash2/></button></div>)}</>}
