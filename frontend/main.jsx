@@ -1,10 +1,10 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Activity, MapPinned, ExternalLink, BarChart3, BriefcaseBusiness, CarFront,
-  ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Download, FastForward,
+  ChartNoAxesCombined, ChevronDown, Info, Clock3, Download, FastForward,
   Footprints, Fuel, GraduationCap, LayoutDashboard, Leaf, LoaderCircle, Pause,
   Play, RadioTower, RotateCcw, Route, Settings2, ShoppingBasket, Shuffle,
-  Siren, Timer, Trees, X} from 'lucide-react'
+  Siren, Timer, Trees, X, Database, Waypoints} from 'lucide-react'
 import { enrichFrames, loadRun, viewSumo, saveSumo } from './replay'
 import TurnDetails from './TurnDetails'
 import {emergencyEvents,exitInfo,phaseSummary,priorityEvents} from './turns'
@@ -13,11 +13,12 @@ import CustomSignals from './CustomSignals'
 import {templates} from './roads'
 import {network,simulate} from './network'
 import {useExpansion,useMotion} from './motion'
+import Backdrop from './Backdrop'
 import MapView from './Map'
 
+import './edition.css'
 import './style.css'
 import './studio.css'
-import './edition.css'
 
 const profiles = {
   office:['Office rush',BriefcaseBusiness],school:['School rush',GraduationCap],
@@ -29,13 +30,13 @@ const mixes = {
   freight:'Heavy & bus corridor'
 }
 const allMetrics = [
-  ['Avg. vehicle wait','s',Clock3,'#2b525d'],
-  ['Avg. queue length','veh',CarFront,'#537989'],
-  ['Pedestrian wait','s',Footprints,'#b47d32'],
-  ['Throughput','veh/h',ChartNoAxesCombined,'#37745d'],
-  ['Est. fuel used','L',Fuel,'#d96b27'],
-  ['CO₂ emissions','kg',Leaf,'#19945a'],
-  ['Emergency wait','s',Siren,'#dc3545']
+  ['Avg. vehicle wait','s',Clock3],
+  ['Avg. queue length','veh',CarFront],
+  ['Pedestrian wait','s',Footprints],
+  ['Throughput','veh/h',ChartNoAxesCombined],
+  ['Est. fuel used','L',Fuel],
+  ['CO₂ emissions','kg',Leaf],
+  ['Emergency wait','s',Siren]
 ]
 const time = t=>[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')
 const pretty=(val,i)=>{
@@ -112,7 +113,7 @@ function Settings({net,layouts,choose,ways,lanes,setLanes,profile,setProfile,mix
         <Route/>Corridor green wave <small>Platoon sync</small><span/>
       </button>
     </>}
-    {net?<span className="networkInfo">{net.map.roads.length} segments · {net.sites.length} signalized junctions</span>:<button role="switch" aria-checked={outage} className="switch" onClick={()=>setOutage(!outage)}>
+    {net?<span className="networkInfo">{net.map.roads.length} segments · {net.sites.length} signalized {net.sites.length===1?'junction':'junctions'}</span>:<button role="switch" aria-checked={outage} className="switch" onClick={()=>setOutage(!outage)}>
       <RadioTower/>Sensor outage <small>02:00–04:00</small><span/>
     </button>}
   </section>
@@ -193,33 +194,44 @@ function Viewer({settings,mode,close}){
   </dialog>
 }
 
-function Sparkline({values,color,index}){
-  const min=Math.min(...values), span=Math.max(...values)-min || 1
-  const points=values.map((v,i)=>[(100*i/Math.max(1,values.length-1)).toFixed(1),32-29*(v-min)/span].join(',')).join(' ')
-  return <svg className="sparkline" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id={'area'+index} x1="0" x2="0" y1="0" y2="1">
-      <stop stopColor={color} stopOpacity=".22"/><stop offset="1" stopColor={color} stopOpacity="0"/>
-    </linearGradient></defs>
-    <polygon points={'0,40 '+points+' 100,40'} fill={`url(#area${index})`}/>
-    <polyline points={points} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+function Clock(){
+  const [now,setNow]=useState(new Date())
+  useEffect(()=>{
+    const id=setInterval(()=>setNow(new Date()),1000)
+    return ()=>clearInterval(id)
+  },[])
+  return <time className="clock" dateTime={now.toISOString()}>{now.toISOString().slice(11,19)} <span>UTC</span></time>
+}
+
+function History({values}){
+  const bars=Array.from({length:16},(_,i)=>{
+    const slice=values.slice(Math.floor(i*values.length/16),Math.floor((i+1)*values.length/16))
+    return slice.reduce((sum,v)=>sum+v,0)/Math.max(1,slice.length)
+  })
+  const floor=Math.min(...bars)*.92,span=Math.max(...bars)-floor||1
+  return <svg className="history" viewBox="0 0 80 30" aria-hidden="true" preserveAspectRatio="none">
+    {bars.map((v,i)=>{
+      const h=2+27*(v-floor)/span
+      return <rect key={i} x={5*i} y={30-h} width="3.25" height={h}/>
+    })}
   </svg>
 }
 
 function indicators(net,emergency){
   if(!net)return emergency?allMetrics:allMetrics.slice(0,6)
-  return allMetrics.slice(0,6).map((m,i)=>i===2?['Active vehicles','veh',CarFront,'#a67835']:m)
+  return allMetrics.slice(0,6).map((m,i)=>i===2?['Active vehicles','veh',CarFront]:m)
 }
 
-function Metrics({data,mode,tick,emergency,net}){
+function Metrics({data,mode,tick,emergency,net,inspect}){
   const activeMetrics=indicators(net,emergency)
   const frames=data?.slice(Math.max(0,tick-90),tick+1)
-  return <div className={'metrics'+(!net&&emergency?' seven':'')}>{activeMetrics.map(([label,unit,Icon,color],i)=>
-    <section className="metric" key={label} style={{'--tone':color}}>
-      <div><span><Icon/></span>{label}</div>
+  return <div className={'metrics'+(!net&&emergency?' seven':'')}>{activeMetrics.map(([label,unit,Icon],i)=>
+    <button className="metric" key={label} onClick={()=>inspect(i)} disabled={!data} title={'Compare '+label.toLowerCase()}>
+      <div className="metricLabel"><Icon/>{label}</div>
       <div className="value">{data?pretty(data[tick][mode].metrics[i],i):'—'}<small>{unit}</small>
-        {frames && <Sparkline index={i} color={color} values={frames.map(pair=>pair[mode].metrics[i]??0)}/>}
+        {frames && <History values={frames.map(pair=>pair[mode].metrics[i]??0)}/>}
       </div>
-    </section>)}</div>
+    </button>)}</div>
 }
 
 function save(data,settings,net){
@@ -241,9 +253,9 @@ function csv(rows,name){
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 
-function Comparison({data,settings,net}){
+function Comparison({data,settings,net,initialMetric}){
   const {profile,outage,ways,lanes,intensity,seed,mix,emergency,corridor}=settings
-  const [index,setIndex]=useState(0)
+  const [index,setIndex]=useState(initialMetric)
   const activeMetrics=indicators(net,emergency)
   const [a,b]=data.at(-1)
   const max=Math.max(1,...data.flatMap(pair=>pair.map(f=>f.metrics[index]??0)))
@@ -272,7 +284,7 @@ function Comparison({data,settings,net}){
         {[1,.75,.5,.25,0].map(v=><div className="gridline" style={{bottom:v*100+'%'}} key={v}><span>{(max*v).toFixed(index===3?0:(index===4||index===5)?2:1)}</span></div>)}
         <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-label={activeMetrics[index][0]+' over 10 minutes'}>
           {[1,0].map(m=><polyline key={m} points={data.map((pair,t)=>t+','+(200-200*(pair[m].metrics[index]??0)/max)).join(' ')}
-            stroke={m?'#b0782f':'#244957'} strokeWidth="2.5" fill="none" vectorEffect="non-scaling-stroke" strokeLinejoin="round"/>)}
+            stroke={m?'#ae8019':'#2d2d2d'} strokeWidth="2.5" fill="none" vectorEffect="non-scaling-stroke" strokeLinejoin="round"/>)}
         </svg>
         <div className="axis">{[0,2,4,6,8,10].map(m=><span key={m}>{time(m*60)}</span>)}</div>
       </div>
@@ -302,6 +314,7 @@ function Help({close}){
 
 function App(){
   const [route,setRoute]=useState(location.hash)
+  const [metric,setMetric]=useState(0)
   const studio=route==='#maps'
   const [custom,setCustom]=useState(null)
   const draftRef=useRef(null)
@@ -375,18 +388,23 @@ function App(){
   const frame=data?.[tick][mode]
   const nextJump=events.find(t=>t>tick)??events[0]
   return <>
+    <Backdrop/>
     <header><div className="wrap">
-      <div className="brand"><img width="35" src="/logo.svg" alt=""/>TVA<span>Junction Lab</span></div>
+      <div className="brand"><img width="106" height="30" src="/logo.svg" alt="TVA"/><span>Junction Lab</span></div>
       <nav>
         <button aria-current={!studio&&!compare?'page':undefined} onClick={()=>location.hash='simulation'}><LayoutDashboard/>Simulation</button>
-        <button aria-current={compare?'page':undefined} disabled={!studio&&!data} onClick={()=>location.hash='comparison'}><BarChart3/>Comparison</button>
+        <button aria-current={compare?'page':undefined} disabled={!studio&&!data} onClick={()=>{setMetric(0);location.hash='comparison'}}><BarChart3/>Comparison</button>
         <button aria-current={studio?'page':undefined} onClick={()=>location.hash='maps'}><MapPinned/>Map Studio</button>
       </nav>
       {studio?<span className="connection">Local draft</span>:<span className={'connection '+(data?'ready':'')}>{net?'Browser model':data?(window.tvaReplays?'SUMO replay':'SUMO ready'):error?'Unavailable':window.tvaRanges?'Loading replay':'Computing runs'}</span>}
-      <button title="About the simulation" className="help" onClick={()=>setHelp(true)}><CircleHelp/></button>
+      <Clock/>
+      <button title="About the simulation" className="help" onClick={()=>setHelp(true)}><Info/></button>
     </div></header>
-    {studio?<MapStudio run={run} draftRef={draftRef}/>:<main className="wrap">
-      {compare && data?<Comparison net={net} data={data} settings={runSettings}/>:<>
+    {studio?<MapStudio run={run} draftRef={draftRef}/>:<main className={compare&&data?'wrap comparison':'wrap dashboard'}>
+      {compare && data?<Comparison initialMetric={Math.min(metric,indicators(net,emergency).length-1)} net={net} data={data} settings={runSettings}/>:<>
+        <Metrics {...{data,mode,tick,emergency,net}} inspect={i=>{setMetric(i);location.hash='comparison'}}/>
+        <div className="workspace">
+        <section className="mapPanel">
         <div className="heading">
           <h1>Junction <em>simulation</em></h1>
           <div className="actions">
@@ -399,7 +417,6 @@ function App(){
             </button>
           </div>
         </div>
-        <div className="workspace">
           <div className="playerSlot" ref={slot}><section className="player">
             <MapView {...{net,ways,lanes,frame,clock,expanded,focus}} next={data?.[tick+1]?.[mode]} expand={()=>setExpanded(!expanded)}/>
             {frame?.decision?.emergency && <div className="alert emgAlert"><Siren/>Emergency preemption · Road {frame.decision.emergency}</div>}
@@ -423,6 +440,7 @@ function App(){
               {outage && <button onClick={()=>{seek(120);setPlaying(true)}}><RadioTower/>Outage · 02:00</button>}
             </div>}
           </section></div>
+        </section>
           <aside>
             <Settings {...{net,layouts,choose,ways,lanes,setLanes,profile,setProfile,mix,setMix,intensity,setIntensity,seed,setSeed,mode,setMode,outage,setOutage,emergency,setEmergency,corridor,setCorridor}}/>
             {net?<CustomSignals net={net} frame={frame} focus={setFocus}/>:<Phases {...{frame,ways,data,mode,tick,emergency,emgEvents}} showTurns={()=>setDetails(true)} watch={(event,offset=2)=>{
@@ -431,8 +449,11 @@ function App(){
             }}/>}
           </aside>
         </div>
-        <div className="sectionTitle"><h2>Performance metrics</h2><span>{mode?'Fixed-time':'Adaptive'} control{!net&&corridor?' · Green wave':''}</span></div>
-        <Metrics {...{data,mode,tick,emergency,net}}/>
+        <footer>
+          <span><Database/>{net?'Browser model':window.tvaReplays?'SUMO replay':'SUMO'} · {net?net.map.name:ways+'-way / '+lanes+' lanes per direction'}</span>
+          <span><Waypoints/>Left-hand traffic</span>
+          <span>{profiles[profile][0]} / {mode?'Fixed-time':'Adaptive'}{!net&&corridor?' · Green wave':''}</span>
+        </footer>
       </>}
     </main>}
     {details && frame && <TurnDetails {...{frame,mode,ways,events,tick,seek,time}} close={()=>setDetails(false)}/>}

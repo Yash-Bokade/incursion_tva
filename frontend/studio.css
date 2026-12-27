@@ -1,48 +1,57 @@
-.studio .actions button{padding:0 14px}
+.studio>.heading{border-bottom:2px solid var(--line)}
 .studio .workspace{align-items:start}
-.studio h2{margin-bottom:4px}
-.plan{display:flex;flex-direction:column}
-.tools,.planHint,.mapName,.savedMap{display:flex;align-items:center;gap:8px}
-.tools{padding:13px 16px;min-height:63px}
-.tools button,.mapName button,.lanePicker button{padding:0 10px;border-radius:3px;height:35px}
-.tools button:hover,.mapName button,.studio button[aria-pressed=true],.lanePicker button:hover{background:#eeeaff;color:#593bd9}
+.studio .actions button{gap:7px}
+.tools,.planHint,.mapName,.savedMap{display:flex;align-items:center;gap:9px}
+.tools{height:var(--panel-head);flex:none}
+.tools button,.mapName button,.lanePicker button{padding:0 10px;height:33px;font-size:12px}
+.tools button[aria-pressed=true],.lanePicker button[aria-pressed=true]{background:var(--fg);color:var(--bone)}
+.tools button[aria-pressed=true] svg{color:#eac05e}
 .tools button:nth-child(3){margin-left:9px}
-.tools small{margin-left:auto;color:var(--muted);font-size:13px}
-.board{background:radial-gradient(#b5cbc4 1.1px,transparent 1.3px) center/19px 19px,#e5efe9;border-block:1px solid #d8e4e0}
+.tools small{margin-left:auto}
+.board{position:relative;background:radial-gradient(#55523d40 1px,transparent 1.3px) center/18px 18px,#e0e0e0a8}
 .board>svg{display:block;width:100%;touch-action:none;user-select:none}
 .board [data-vertex]{cursor:grab}
 .board [data-vertex]:active{cursor:grabbing}
 .board [data-edge]{cursor:pointer}
 .board svg.drawing,.board svg.drawing *{cursor:crosshair}
-.planHint{padding:15px 18px;color:#515d75;font-size:13px;line-height:1.5}
-.planHint svg,.presets h2 button,.inspector>button{color:var(--accent)}
-.studio aside>section{display:grid;gap:12px}
-.inspector label,.inspector p{color:#56627a;font-size:13px;line-height:1.5}
-.inspector input,.inspector select{background:white;border:1px solid #dce0e8;border-radius:3px;padding:9px;width:100%;min-width:0}
+.planHint{padding:16px 0;line-height:1.55;text-transform:none;letter-spacing:.015em;font-size:12px}
+.planHint svg,.presets h2 button,.inspector>button,.mapName button{color:var(--accent)}
+.studio aside{overflow:visible}
+.studio aside>section{display:grid;min-width:0}
+.inspector{gap:13px}
+.inspector label,.inspector p{color:var(--muted);font-size:12px;line-height:1.6}
+.inspector input,.inspector select{padding:0;min-width:0}
+.inspector select{appearance:auto}
 .inspector input{cursor:text}
-.lanePicker{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border:1px solid #e1e4ec;border-radius:3px;padding:3px}
-.presets h2 button{margin-left:auto;font-size:13px;gap:4px}
-.presets>button{border:1px solid #e4e6ef;border-radius:3px;padding:8px;text-align:left;justify-content:start;gap:10px;font-size:13px}
-.presets>button:hover,.presets button[aria-pressed=true]{border-color:#a495ff}
-.presets>button small{display:block;margin-top:5px;font-weight:430;font-size:12px;color:#606b83}
-.presets>button svg:first-child{background:#f2f4f8;border-radius:3px;color:#505e74;flex-shrink:0}
-.presets>button[aria-pressed=true] svg:first-child{background:white;color:var(--accent)}
+.mapName button{padding-right:0}
+.lanePicker{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.studioNote{margin-top:0}
+.presets{border-top:2px solid var(--line);padding-top:18px}
+.presets h2{margin-bottom:9px}
+.presets h2 button{margin-left:auto;font-size:12px;letter-spacing:0;gap:5px}
+.presets>button{border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;text-align:left;justify-content:start;gap:13px;font-size:13px}
+.presets>button[aria-pressed=true]{color:var(--accent)}
+.presets>button small{display:block;margin-top:3px;font-size:11px}
 .presets>button svg:last-child,.savedMap button:last-child{margin-left:auto}
-.savedMap button{overflow-wrap:anywhere;text-align:left}
-@media(max-width:1020px){.tools{gap:2px;padding:10px}.tools button{padding:0 7px}.tools small{font-size:11px}}
-@media(max-width:880px){.studio aside{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:690px){
- header .wrap{height:auto;flex-wrap:wrap;padding-top:12px}
- nav{order:4;flex-basis:100%;justify-content:space-between;margin:0;height:44px}
- nav button{font-size:13px}
- .studio aside{grid-template-columns:minmax(0,1fr)}
- .tools small{display:none}
- .tools button:nth-child(3){margin-left:auto}
- .tools button,.studio .actions button{font-size:12px;padding:0 6px;gap:4px}
- .studio .actions{justify-content:space-between}
- .planHint{padding:11px;font-size:12px}
- .board>svg{min-height:265px}
- .board circle[data-vertex]{r:26px}
+.presets>button+h2{margin-top:20px}
+.savedMap button{overflow-wrap:anywhere;text-align:left;padding:7px 0}
+@media(max-width:1080px){
+  .tools{gap:2px}
+  .tools button{padding:0 6px}
+  .tools small{font-size:10px;letter-spacing:0}
 }
-@media(max-width:390px){.studio .actions button svg,.tools button:nth-child(1) svg{display:none}}
-
+@media(max-width:900px){
+  .inspector h2{height:auto;margin:0}
+  .presets{border:0;padding:0}
+}
+@media(max-width:680px){
+  .studio .actions{justify-content:space-between}
+  .studio .actions .primary{margin:0}
+  .tools small{display:none}
+  .tools button:nth-child(3){margin-left:auto}
+  .tools button,.studio .actions button{font-size:11px;padding:0 5px;gap:4px}
+  .board>svg{min-height:256px}
+  .board circle[data-vertex]{r:26px}
+  .presets{border-top:2px solid var(--line);padding-top:17px}
+}
+@media(max-width:370px){.studio .actions svg.lucide{display:none}}

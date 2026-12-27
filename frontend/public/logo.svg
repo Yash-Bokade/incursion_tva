@@ -1,5 +1,7 @@
-<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" fill="none">
-<rect width="40" height="40" rx="3" fill="#203641"/>
-<g stroke="#eaca92"><rect x="3" y="3" width="34" height="34" rx="1"/><path d="M5 9h30M9 7v4m22-4v4"/></g>
-<path stroke="#f9f2df" stroke-width="2.4" d="M8 14h24M20 14v19M8 19c6 0 7.5 3 7.5 7v5M32 19c-6 0-7.5 3-7.5 7v5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113 32" fill="#2d2d2d">
+  <title>TVA</title>
+  <path d="M0 0h33l4 8H0zm13 11h10v21H13z"/>
+  <path d="M36 0h11l9 20 9-20h11L61 32H51z"/>
+  <path d="M71 32 86 0h11l16 32h-12L91.5 11 82 32Z"/>
+  <path d="m85 32 4-8h5l4 8z" fill="#bb8b23"/>
 </svg>

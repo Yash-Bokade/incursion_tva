@@ -20,13 +20,13 @@ function Thumbnail({map}){
   </svg>
 }
 function Surface({map,selected}){
-  const asphalt='#424e60'
+  const asphalt='#41413d'
   const roads=map.roads.map(([i,j,l])=>{
     const a=map.nodes[i],b=map.nodes[j]
     return {i,j,l,a,b,w:l*10+3,d:'M'+a.slice(0,2)+'L'+b.slice(0,2)}
   })
   return <g pointerEvents="none">
-    {[14,9,0].map(extra=><g key={extra} strokeLinecap="butt" stroke={extra===14?'#becbc9':extra?'#fafaf5':asphalt}>
+    {[14,9,0].map(extra=><g key={extra} strokeLinecap="butt" stroke={extra===14?'#bcb9ae':extra?'#fafaf5':asphalt}>
       {roads.map(({d,w},k)=><path key={k} d={d} strokeWidth={w*2+extra}/>)}
       {map.nodes.map(([x,y],i)=>{
         const links=neighbors(map,i)
@@ -35,7 +35,7 @@ function Surface({map,selected}){
           const [u,v]=map.nodes[j],angle=Math.atan2(v-y,u-x)
           return [-1,1].map(sign=>[sign*(l*10+3+extra/2)*Math.sin(angle),-sign*(l*10+3+extra/2)*Math.cos(angle)])
         }).sort(([a,b],[c,d])=>Math.atan2(b,a)-Math.atan2(d,c))
-        return <polygon key={i} points={points.map(([u,v])=>[x+u,y+v]).join(' ')} stroke="none" fill={extra===14?'#becbc9':extra?'#fafaf5':asphalt}/>
+        return <polygon key={i} points={points.map(([u,v])=>[x+u,y+v]).join(' ')} stroke="none" fill={extra===14?'#bcb9ae':extra?'#fafaf5':asphalt}/>
       })}
     </g>)}
     {roads.map(({w,a,b,l},k)=>{
@@ -84,7 +84,7 @@ function Surface({map,selected}){
         })}
       </g>
     })}
-    {selected.road!=null&&<path d={roads[selected.road]?.d} stroke="#d5a04e" strokeOpacity=".45"
+    {selected.road!=null&&<path d={roads[selected.road]?.d} stroke="#d8a62d" strokeOpacity=".45"
       strokeWidth={roads[selected.road]?.w*2} strokeLinecap="round"/>}
   </g>
 }
@@ -217,11 +217,11 @@ export default function MapStudio({run,draftRef}){
             {current.roads.map(([i,j,l],k)=><path key={k} data-edge={k} stroke="transparent" strokeWidth={l*20+10}
               d={'M'+current.nodes[i].slice(0,2)+'L'+current.nodes[j].slice(0,2)}/>)}
             {current.nodes.map(([x,y],i)=><g key={i} transform={'translate('+x+' '+y+')'}>
-              <circle r={node===i?14:9} fill={node===i?'#a56d24':'#fff'} stroke={node===i?'white':'#1d3847'} strokeWidth="3"/>
+              <circle r={node===i?14:9} fill={node===i?'#986e0e':'#fff'} stroke={node===i?'white':'#2d2d2d'} strokeWidth="3"/>
               <circle data-vertex={i} r="20" fill="transparent"/>
             </g>)}
             {drawing&&start&&hover&&<path pointerEvents="none" d={'M'+start.slice(0,2)+'L'+hover.slice(0,2)}
-              stroke="#a56d24" strokeWidth={lanes*20+6} opacity=".6" strokeLinecap="round"/>}
+              stroke="#986e0e" strokeWidth={lanes*20+6} opacity=".6" strokeLinecap="round"/>}
           </svg>
         </div>
         <div className="planHint" role="status"><MapPin/>{message||hint}</div>

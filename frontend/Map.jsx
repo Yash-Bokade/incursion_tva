@@ -171,13 +171,28 @@ function createView(host,ways,lanes,refs,net){
         flat.restore()
       }
     }
-    tags.forEach((tag,i)=>{
+    // Project labels along each approach, spreading only crowded groups at low zoom.
+    const placed=[]
+    if(dirty)tags.forEach((tag,i)=>{
       const a=i*tau/ways, point=new T.Vector3(0,0,0)
       const x=w+.8,r=stop+1.65
       if(net){
         const edge=net.lights[i]
         const [ex,ez]=edge.pos
         point.set(ex,renderer?7.7:0,ez).project(camera)
+        const [x,z]=edge.b.p
+        const center=new T.Vector3(x,renderer?7.7:0,z).project(camera)
+        const dx=(point.x-center.x)*width/2,dy=(point.y-center.y)*height/2
+        const length=Math.max(.001,Math.hypot(dx,dy))
+        const stepX=dx/length,stepY=dy/length
+        let px=(point.x+1)*width/2,py=(point.y+1)*height/2
+        for(let extra=0;extra<54;extra+=3){
+          if(length+extra>=26&&!placed.some(([a,b])=>Math.abs(a-px)<37&&Math.abs(b-py)<21))break
+          px+=stepX*3;py-=stepY*3
+        }
+        placed.push([px,py])
+        tag.style.left=px+'px';tag.style.top=py+'px'
+        return
       }else point.set(x*Math.cos(a)+r*Math.sin(a),renderer?6.7:0,x*Math.sin(a)-r*Math.cos(a)).project(camera)
       tag.style.left=((point.x+1)*50)+'%';tag.style.top=((1-point.y)*50)+'%'
 
@@ -227,5 +242,3 @@ export default function MapView({ways,lanes,frame,next,clock,expanded,expand,foc
     {frame && <div className="turns" title="Completed turns and through traffic"><span>↰</span>{frame.turns[0]} {(net||ways%2===0)&&<><span>↑</span>{frame.turns[1]}</>}<span>↱</span>{frame.turns[2]}</div>}
   </div>
 }
-
-
