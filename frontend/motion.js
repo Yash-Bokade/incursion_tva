@@ -46,4 +46,3 @@ export function useExpansion(expanded){
   },[expanded])
   return slot
 }
-

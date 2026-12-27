@@ -199,7 +199,7 @@ export default function MapStudio({run,draftRef}){
       </div>
     </div>
     <div className="workspace">
-      <section className="card plan">
+      <section className="plan">
         <div className="tools">
           <>
             <button aria-pressed={!drawing} onClick={()=>{reset();setTool('move')}}><MousePointer2/>Select</button>
@@ -227,7 +227,7 @@ export default function MapStudio({run,draftRef}){
         <div className="planHint" role="status"><MapPin/>{message||hint}</div>
       </section>
       <aside>
-        <section className="card inspector">
+        <section className="inspector">
           <h2><SlidersHorizontal/>Map properties</h2>
           <div className="mapName"><input aria-label="Map name" maxLength={60} value={map.name}
             onChange={e=>{setMap({...map,name:e.target.value});say('')}}/>
@@ -251,7 +251,7 @@ export default function MapStudio({run,draftRef}){
             </select></>)}
           <p className="studioNote">Crossings get lights automatically. Pick a point to change how traffic moves.</p>
         </section>
-        <section className="card presets">
+        <section className="presets">
           <h2><Layers/>Layouts<button onClick={()=>open({name:'Untitled map',nodes:[],roads:[]})}><Plus/>New map</button></h2>
           {templates.map((m,i)=><button key={i} aria-pressed={JSON.stringify(map)===JSON.stringify(m)} onClick={()=>open(m)}>
             <Thumbnail map={m}/><span>{m.name}<small>{['Offset northeast arm','Clockwise circulation','Three linked crossings'][i]}</small></span>

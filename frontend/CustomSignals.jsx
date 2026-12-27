@@ -5,7 +5,7 @@ export default function CustomSignals({net,frame,focus}){
   const [index,setIndex]=useState(0)
   const node=net.sites[index]||net.sites[0]
   const site=frame?.sites?.[node?.site]
-  return <section className="card status customStatus">
+  return <section className="status customStatus">
     <h2><Activity/>Signal status
       {site&&<span className="countdown">{site.left}s</span>}
     </h2>
@@ -31,4 +31,3 @@ export default function CustomSignals({net,frame,focus}){
     <button className="editMap" onClick={()=>location.hash='maps'}><MapPinned/>Edit in Map Studio</button>
   </section>
 }
-

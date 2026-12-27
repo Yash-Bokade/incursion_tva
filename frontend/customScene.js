@@ -79,6 +79,9 @@ export function planTexture(net){
 
 export function buildCity(scene,net,texture){
   const floor=new T.Mesh(new T.PlaneGeometry(net.extent,net.extent),new T.MeshLambertMaterial({map:texture}))
+  // Extend the grass past the texture at wide aspect ratios.
+  const apron=new T.Mesh(new T.PlaneGeometry(2200,2200),new T.MeshLambertMaterial({color:0x9fab88}))
+  apron.rotation.x=-Math.PI/2;apron.position.y=-.08;scene.add(apron)
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor)
   const p=new Parts(scene)
   const edges=physical(net),rings=net.nodes.filter(n=>n.ring)
@@ -126,4 +129,3 @@ export function customSignals(p,net,frame){
     }
   }
 }
-

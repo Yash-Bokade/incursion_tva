@@ -191,7 +191,7 @@ function run(net,trips,fixed){
       const queued=queues.reduce((a,b)=>a+b,0)
       queueSum+=queued
       const signals=net.lights.map(light)
-      frames.push({vehicles,signals,turns:[...turns],passed,phase:'network',routes:[],
+      frames.push({vehicles,signals,stopped:queued,turns:[...turns],passed,phase:'network',routes:[],
         groups:[],queues:Object.fromEntries(net.lights.map(e=>[e.tag,queues[e.id]])),
         sites:states.map(s=>({phase:s.phase,left:s.until-t,index:s.index,jump:s.jump})),
         metrics:[wait/Math.max(1,admitted),queueSum/(t+1),cars.length,passed*3600/Math.max(1,t)]})
@@ -249,4 +249,3 @@ export function simulate(net,profile){
   const a=run(net,trips,false),b=run(net,trips,true)
   return a.map((frame,i)=>[frame,b[i]])
 }
-
