@@ -1,15 +1,17 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Activity, ExternalLink, BarChart3, BriefcaseBusiness, CarFront,
+import {Activity, MapPinned, ExternalLink, BarChart3, BriefcaseBusiness, CarFront,
   ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Download, Footprints,
   GraduationCap, LayoutDashboard, Pause, Play, RotateCcw, Settings2, ShoppingBasket,
   Trees, X, LoaderCircle, Timer, RadioTower} from 'lucide-react'
 import { loadRun, viewSumo, saveSumo } from './replay'
 import TurnDetails from './TurnDetails'
 import {exitInfo,phaseSummary,priorityEvents} from './turns'
+import MapStudio from './MapStudio'
 import MapView from './Map'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
+import './studio.css'
 
 const profiles = {
   office:['Office rush',BriefcaseBusiness],school:['School rush',GraduationCap],
@@ -194,6 +196,8 @@ function Help({close}){
   return <dialog ref={dialog} onClose={close}>
     <h2>About Junction Lab <button onClick={close} aria-label="Close"><X/></button></h2>
     <p>Pick 4–8 roads and 1–4 lanes per direction. Roads are lettered clockwise from north. SUMO vehicles turn left and right. Even layouts also have straight routes. Adaptive control selects compatible routes on several roads at once. Only exits shown on the green labels may move. Turn details shows the left, through and right permissions.</p>
+    <h3>Map Studio</h3>
+    <p>Start from a layout or a blank map. Use Draw road to connect two points. In Select mode, click a road to change lanes or add a bend. Click a crossing to change the junction type. Save keeps a named copy in your browser. Export JSON for a portable copy. The route preview illustrates movement only. Simulation and Comparison use the standard SUMO layouts.</p>
     <h3>Explore a run</h3>
     <p>Each scenario runs twice with the same arrivals. Playback begins at 01:55. Drag to orbit, scroll to zoom or select 3D view for an overhead plan. Use Watch crossing to zoom to the next matching group at normal speed. Reset camera restores the whole junction. The road letters show signal colours. The numbers below them are queued vehicles. The arrows count completed movements. Scrub to any second or switch controllers to compare the two runs. The clock beside Signal status counts down the current phase.</p>
     <p>The controller checks vehicle order in each lane and scores compatible movements by the number and size of vehicles that can get through, their waiting time and position. A stopped vehicle cannot pass the one ahead of it on red.</p>
@@ -207,31 +211,40 @@ function Help({close}){
 }
 
 function App(){
+  const [route,setRoute]=useState(location.hash)
+  const studio=route==='#maps'
+  useEffect(()=>{
+    const navigate=()=>{setRoute(location.hash);setExpanded(false)}
+    window.addEventListener('hashchange',navigate)
+    return ()=>window.removeEventListener('hashchange',navigate)
+  },[])
   const [details,setDetails]=useState(false)
   const [focus,setFocus]=useState(null)
   const [ways,setWays]=useState(4), [lanes,setLanes]=useState(3), [viewer,setViewer]=useState(false)
   const [profile,setProfile]=useState('office'), [mode,setMode]=useState(0)
-  const [outage,setOutage]=useState(false), [compare,setCompare]=useState(false)
+  const [outage,setOutage]=useState(false)
+  const compare=route==='#comparison'
   const [playing,setPlaying]=useState(true), [speed,setSpeed]=useState(1)
   const [tick,setTick]=useState(115), clock=useRef(115)
   const [data,setData]=useState(null), [error,setError]=useState(false), [retry,setRetry]=useState(0)
   const [help,setHelp]=useState(false), [expanded,setExpanded]=useState(false)
   function seek(t){clock.current=t;setTick(t)}
   useEffect(()=>{
+    if(studio)return
     const controller=new AbortController()
     setError(false);setData(null);setFocus(null);seek(115)
     const start=setTimeout(()=>loadRun({profile,outage,ways,lanes},controller.signal)
       .then(frames=>{if(!controller.signal.aborted)setData(frames)})
       .catch(e=>{if(e.name!=='AbortError' && !controller.signal.aborted)setError(true)}),200)
     return ()=>{clearTimeout(start);controller.abort()}
-  },[profile,outage,retry,ways,lanes])
+  },[profile,outage,retry,ways,lanes,studio])
   useEffect(()=>{
     function key(e){if(e.key==='Escape')setExpanded(false)}
     window.addEventListener('keydown',key)
     return ()=>window.removeEventListener('keydown',key)
   },[])
   useEffect(()=>{
-    if(!playing || !data || compare || help || viewer || details) return
+    if(studio || !playing || !data || compare || help || viewer || details) return
     let id, last=performance.now()
     function update(now){
       clock.current=Math.min(600,clock.current+Math.max(0,Math.min(100,now-last))*speed/1000)
@@ -242,20 +255,21 @@ function App(){
     }
     id=requestAnimationFrame(update)
     return ()=>cancelAnimationFrame(id)
-  },[playing,data,speed,compare,help,viewer,details])
+  },[playing,data,speed,compare,help,viewer,details,studio])
   const events=React.useMemo(()=>priorityEvents(data),[data])
   const frame=data?.[tick][mode]
   return <>
     <header><div className="wrap">
       <div className="brand"><img width="35" src="/logo.svg" alt=""/>TVA</div>
       <nav>
-        <button aria-current={!compare?'page':undefined} onClick={()=>setCompare(false)}><LayoutDashboard/>Simulation</button>
-        <button aria-current={compare?'page':undefined} disabled={!data} onClick={()=>setCompare(true)}><BarChart3/>Comparison</button>
+        <button aria-current={!studio&&!compare?'page':undefined} onClick={()=>location.hash='simulation'}><LayoutDashboard/>Simulation</button>
+        <button aria-current={compare?'page':undefined} disabled={!studio&&!data} onClick={()=>location.hash='comparison'}><BarChart3/>Comparison</button>
+        <button aria-current={studio?'page':undefined} onClick={()=>location.hash='maps'}><MapPinned/>Map Studio</button>
       </nav>
-      <span className={'connection '+(data?'ready':'')}><i/>{data?(window.tvaReplays?'SUMO replay':'SUMO ready'):error?'Unavailable':'Computing runs'}</span>
+      {studio?<span className="connection">Local workspace</span>:<span className={'connection '+(data?'ready':'')}><i/>{data?(window.tvaReplays?'SUMO replay':'SUMO ready'):error?'Unavailable':window.tvaRanges?'Loading replay':'Computing runs'}</span>}
       <button title="About the simulation" className="help" onClick={()=>setHelp(true)}><CircleHelp/></button>
     </div></header>
-    <main className="wrap">
+    {studio?<MapStudio/>:<main className="wrap">
       {compare && data?<Comparison {...{data,profile,outage,ways,lanes}}/>:<>
         <div className="heading">
           <h1>Junction simulation</h1>
@@ -275,7 +289,7 @@ function App(){
             {frame?.fallback && <div className="alert">Sensor fallback · Fixed timing</div>}
             {!data && <div className="loading"><div>{error?
               <>SUMO run failed. <button onClick={()=>setRetry(retry+1)}>Retry</button></>:
-              <><LoaderCircle/> Simulating both signal plans…</>}</div></div>}
+              <><LoaderCircle/>{window.tvaRanges?'Loading SUMO replay…':'Simulating both signal plans…'}</>}</div></div>}
             <div className="timeline">
               <button onClick={()=>{if(tick===600)seek(0);setPlaying(!playing)}} disabled={!data} title={playing?'Pause playback':'Play simulation'}>
                 {playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>}</button>
@@ -296,7 +310,7 @@ function App(){
         <div className="sectionTitle"><h2>Performance metrics</h2><span>{mode?'Fixed-time':'Adaptive'} control</span></div>
         <Metrics {...{data,mode,tick}}/>
       </>}
-    </main>
+    </main>}
     {details && frame && <TurnDetails {...{frame,mode,ways,events,tick,seek,time}} close={()=>setDetails(false)}/>}
     {viewer && <Viewer settings={{ways,lanes,profile,outage}} mode={mode} close={()=>setViewer(false)}/>}
     {help && <Help close={()=>setHelp(false)}/>}
