@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Activity, ExternalLink, BarChart3, BriefcaseBusiness, CarFront,
+import {Activity, MapPinned, ExternalLink, BarChart3, BriefcaseBusiness, CarFront,
   ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Download, FastForward,
   Footprints, Fuel, GraduationCap, LayoutDashboard, Leaf, LoaderCircle, Pause,
   Play, RadioTower, RotateCcw, Route, Settings2, ShoppingBasket, Shuffle,
@@ -8,9 +8,11 @@ import {Activity, ExternalLink, BarChart3, BriefcaseBusiness, CarFront,
 import { loadRun, viewSumo, saveSumo } from './replay'
 import TurnDetails from './TurnDetails'
 import {emergencyEvents,exitInfo,phaseSummary,priorityEvents} from './turns'
+import MapStudio from './MapStudio'
 import MapView from './Map'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
+import './studio.css'
 
 const profiles = {
   office:['Office rush',BriefcaseBusiness],school:['School rush',GraduationCap],
@@ -261,6 +263,8 @@ function Help({close}){
   return <dialog ref={dialog} onClose={close}>
     <h2>About Junction Lab <button onClick={close} aria-label="Close"><X/></button></h2>
     <p>Pick 4–8 roads, 1–4 lanes per direction, vehicle mix, and demand intensity. Roads are lettered clockwise from north. SUMO models non-lane-based mixed Indian traffic (two-wheelers, auto-rickshaws, cars, buses, and optional ambulances/fire trucks) using the sublane model.</p>
+    <h3>Map Studio</h3>
+    <p>Start from a layout or a blank map. Use Draw road to connect two points. In Select mode, click a road to change lanes or add a bend. Click a crossing to change the junction type. Save keeps a named copy in your browser. Export JSON for a portable copy. The route preview illustrates movement only. Simulation and Comparison use the standard SUMO layouts.</p>
     <h3>Explore a run</h3>
     <p>Each scenario runs twice with the same arrivals. Playback begins at 01:55. Drag to orbit, scroll to zoom or select 3D view for an overhead plan. Use Watch crossing or Watch emergency to zoom to the next event.</p>
     <p>The adaptive controller checks vehicle order in each lane and scores compatible movements by the number and size of vehicles that can get through, their waiting time, and position. Emergency vehicles trigger rapid safe preemption after a 6 s minimum green and full amber/all-red clearance. Corridor green wave synchronizes arterial approaches with upstream 60 s signal platoons.</p>
@@ -272,6 +276,13 @@ function Help({close}){
 }
 
 function App(){
+  const [route,setRoute]=useState(location.hash)
+  const studio=route==='#maps'
+  useEffect(()=>{
+    const navigate=()=>{setRoute(location.hash);setExpanded(false)}
+    window.addEventListener('hashchange',navigate)
+    return ()=>window.removeEventListener('hashchange',navigate)
+  },[])
   const [details,setDetails]=useState(false)
   const [focus,setFocus]=useState(null)
   const [ways,setWays]=useState(4), [lanes,setLanes]=useState(3), [viewer,setViewer]=useState(false)
@@ -279,7 +290,7 @@ function App(){
   const [intensity,setIntensity]=useState(100), [seed,setSeed]=useState(27)
   const [mode,setMode]=useState(0)
   const [outage,setOutage]=useState(false), [emergency,setEmergency]=useState(false), [corridor,setCorridor]=useState(false)
-  const [compare,setCompare]=useState(false)
+  const compare=route==='#comparison'
   const [playing,setPlaying]=useState(true), [speed,setSpeed]=useState(1)
   const [tick,setTick]=useState(115), clock=useRef(115)
   const [data,setData]=useState(null), [error,setError]=useState(''), [retry,setRetry]=useState(0)
@@ -287,20 +298,21 @@ function App(){
   const runSettings={profile,outage,ways,lanes,intensity,seed,mix,emergency,corridor}
   function seek(t){clock.current=t;setTick(t)}
   useEffect(()=>{
+    if(studio)return
     const controller=new AbortController()
     setError('');setData(null);setFocus(null);seek(115)
     const start=setTimeout(()=>loadRun(runSettings,controller.signal)
       .then(frames=>{if(!controller.signal.aborted)setData(frames)})
       .catch(e=>{if(e.name!=='AbortError' && !controller.signal.aborted)setError(e.message||'SUMO run failed.')}),200)
     return ()=>{clearTimeout(start);controller.abort()}
-  },[profile,outage,retry,ways,lanes,intensity,seed,mix,emergency,corridor])
+  },[profile,outage,retry,ways,lanes,intensity,seed,mix,emergency,corridor,studio])
   useEffect(()=>{
     function key(e){if(e.key==='Escape')setExpanded(false)}
     window.addEventListener('keydown',key)
     return ()=>window.removeEventListener('keydown',key)
   },[])
   useEffect(()=>{
-    if(!playing || !data || compare || help || viewer || details) return
+    if(studio || !playing || !data || compare || help || viewer || details) return
     let id, last=performance.now()
     function update(now){
       clock.current=Math.min(600,clock.current+Math.max(0,Math.min(100,now-last))*speed/1000)
@@ -311,7 +323,7 @@ function App(){
     }
     id=requestAnimationFrame(update)
     return ()=>cancelAnimationFrame(id)
-  },[playing,data,speed,compare,help,viewer,details])
+  },[playing,data,speed,compare,help,viewer,details,studio])
   const events=React.useMemo(()=>priorityEvents(data),[data])
   const emgEvents=React.useMemo(()=>emergencyEvents(data,mode),[data,mode])
   const frame=data?.[tick][mode]
@@ -320,13 +332,14 @@ function App(){
     <header><div className="wrap">
       <div className="brand"><img width="35" src="/logo.svg" alt=""/>TVA</div>
       <nav>
-        <button aria-current={!compare?'page':undefined} onClick={()=>setCompare(false)}><LayoutDashboard/>Simulation</button>
-        <button aria-current={compare?'page':undefined} disabled={!data} onClick={()=>setCompare(true)}><BarChart3/>Comparison</button>
+        <button aria-current={!studio&&!compare?'page':undefined} onClick={()=>location.hash='simulation'}><LayoutDashboard/>Simulation</button>
+        <button aria-current={compare?'page':undefined} disabled={!studio&&!data} onClick={()=>location.hash='comparison'}><BarChart3/>Comparison</button>
+        <button aria-current={studio?'page':undefined} onClick={()=>location.hash='maps'}><MapPinned/>Map Studio</button>
       </nav>
-      <span className={'connection '+(data?'ready':'')}><i/>{data?(window.tvaReplays?'SUMO replay':'SUMO ready'):error?'Unavailable':'Computing runs'}</span>
+      {studio?<span className="connection">Local workspace</span>:<span className={'connection '+(data?'ready':'')}><i/>{data?(window.tvaReplays?'SUMO replay':'SUMO ready'):error?'Unavailable':window.tvaRanges?'Loading replay':'Computing runs'}</span>}
       <button title="About the simulation" className="help" onClick={()=>setHelp(true)}><CircleHelp/></button>
     </div></header>
-    <main className="wrap">
+    {studio?<MapStudio/>:<main className="wrap">
       {compare && data?<Comparison data={data} settings={runSettings}/>:<>
         <div className="heading">
           <h1>Junction simulation</h1>
@@ -348,7 +361,7 @@ function App(){
             {frame?.fallback && <div className="alert">Sensor fallback · Fixed timing</div>}
             {!data && <div className="loading"><div>{error?
               <>{error} <button onClick={()=>setRetry(retry+1)}>Retry</button></>:
-              <><LoaderCircle/> Simulating both signal plans…</>}</div></div>}
+              <><LoaderCircle/>{window.tvaRanges?'Loading SUMO replay…':'Simulating both signal plans…'}</>}</div></div>}
             <div className="timeline">
               <button onClick={()=>{if(tick===600)seek(0);setPlaying(!playing)}} disabled={!data} title={playing?'Pause playback':'Play simulation'}>
                 {playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>}</button>
@@ -375,7 +388,7 @@ function App(){
         <div className="sectionTitle"><h2>Performance metrics</h2><span>{mode?'Fixed-time':'Adaptive'} control{corridor?' · Green wave':''}</span></div>
         <Metrics {...{data,mode,tick,emergency}}/>
       </>}
-    </main>
+    </main>}
     {details && frame && <TurnDetails {...{frame,mode,ways,events,tick,seek,time}} close={()=>setDetails(false)}/>}
     {viewer && <Viewer settings={runSettings} mode={mode} close={()=>setViewer(false)}/>}
     {help && <Help close={()=>setHelp(false)}/>}

@@ -37,7 +37,23 @@ export async function loadRun(settings,signal){
 }
 async function readFrames(settings, signal) {
   if (window.tvaReplays) {
-    const entry=window.tvaReplays[key(settings)]
+    const id=key(settings)
+    if(window.tvaRanges&&!window.tvaReplays[id]){
+      // The existing offline demo is also our static archive on GitHub Pages.
+      const [first,last]=window.tvaRanges[id]
+      const response=await fetch('./TVA%20Demo.html',{
+        headers:{Range:'bytes='+first+'-'+last},signal
+      })
+      if(response.status===206)window.tvaReplays[id]=await response.json()
+      else if(response.status===200){
+        // Plain local servers may ignore Range, and Windows checkouts may use CRLF.
+        const html=await response.text()
+        const marker='<script>window.tvaReplays='
+        const start=html.indexOf(marker)+marker.length
+        window.tvaReplays=JSON.parse(html.slice(start,html.indexOf('</script>',start)))
+      }else throw Error('Missing static replay')
+    }
+    const entry=window.tvaReplays[id]
     if(!entry) throw Error('Scenario not bundled offline')
     const stream=blob(entry[0],'application/gzip').stream()
     return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).json()
