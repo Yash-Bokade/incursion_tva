@@ -33,6 +33,8 @@ def build(plan, folder):
         if not (0 <= x <= 960 and 0 <= y <= 600 and links):
             raise ValueError('Invalid or isolated point.')
         kind = (control or ['signal'])[0] if len(links) >= 3 else 'priority'
+        if len(links) == 2 and control == ['signal']:
+            kind = 'signal'
         if kind != 'roundabout':
             ET.SubElement(nodes, 'node', id=str(i), x=str(x), y=str(-y),
                           type='traffic_light' if kind == 'signal' else 'priority')

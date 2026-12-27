@@ -1,0 +1,251 @@
+// Exact geometry for both rendering and the browser traffic model.
+// Distances in metres. Positive z points south, as in the map editor.
+import {junction} from './roads.js'
+
+const tau=2*Math.PI
+export const laneWidth=3.5
+export const heading=(dx,dz)=>Math.atan2(dx,-dz)
+export const offset=(p,dx,dz,along,side=0)=>[p[0]+dx*along+dz*side,p[1]+dz*along-dx*side]
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+export function network(map){
+  const xs=map.nodes.map(n=>n[0]),zs=map.nodes.map(n=>n[1])
+  const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2
+  const nodes=map.nodes.map(([x,z],i)=>({
+    i,p:[(x-cx)*.4,(z-cz)*.4],kind:junction(map,i),arms:[],edges:[],cut:0
+  }))
+  const edges=[],lights=[],sites=[]
+  for(const [u,v,lanes] of map.roads){
+    for(const [a,b] of [[nodes[u],nodes[v]],[nodes[v],nodes[u]]]){
+      const len=dist(a.p,b.p),dx=(b.p[0]-a.p[0])/len,dz=(b.p[1]-a.p[1])/len
+      const edge={a,b,len,dx,dz,lanes,id:edges.length,w:lanes*laneWidth,angle:heading(dx,dz)}
+      a.edges.push(edge);b.arms.push(edge);edges.push(edge)
+    }
+  }
+  for(const n of nodes){
+    if(n.arms.length<2)continue
+    const width=Math.max(...n.arms.map(e=>e.w))
+    n.ring=n.kind==='roundabout'
+    n.cut=n.ring?width+14:n.kind==='point'?width+1:width+5
+    n.arms.sort((a,b)=>(a.angle+3*Math.PI)%tau-(b.angle+3*Math.PI)%tau)
+    for(const e of n.arms){
+      // Keep the stop line beyond the neighbouring road at a skew crossing.
+      let cut=n.cut
+      if(!n.ring&&n.kind!=='point')for(const other of n.arms){
+        const dot=e.dx*other.dx+e.dz*other.dz
+        if(e===other||dot<0)continue
+        cut=Math.max(cut,Math.min(42,(other.w+dot*e.w)/Math.sqrt(Math.max(.01,1-dot*dot))+4))
+      }
+      e.end=Math.min(cut,e.len*(e.a.arms.length===1?.72:.39))
+    }
+    if(n.ring)n.cut=Math.min(n.cut,...n.arms.map(e=>e.end))
+    if(n.kind!=='signal')continue
+    n.site=sites.length
+    sites.push(n)
+    n.arms.forEach((e,i)=>{
+      e.tag=(n.site+1)+String.fromCharCode(65+i)
+      e.light=lights.length
+      e.pos=offset(n.p,e.dx,e.dz,-e.end,e.w*.65)
+      lights.push(e)
+    })
+  }
+  for(const e of edges){
+    e.end??=0
+    e.start=e.a.arms.find(r=>r.a===e.b)?.end||0
+    e.length=e.len-e.start-e.end
+    e.at=(s,lane)=>offset(e.a.p,e.dx,e.dz,s+e.start,(lane+.5)*laneWidth)
+  }
+  const halfX=Math.max(...nodes.map(n=>Math.abs(n.p[0])))+15
+  const halfZ=Math.max(...nodes.map(n=>Math.abs(n.p[1])))+15
+  return {map,nodes,edges,sites,lights,halfX,halfZ,extent:Math.max(180,Math.hypot(halfX,halfZ)*2.65)}
+}
+
+// A turn connects two lane centres. Only an explicitly marked island gets a circular path.
+function connector(e,lane,next,outLane){
+  const a=e.at(e.length,lane),b=next.at(0,outLane),n=e.b
+  const points=[a]
+  if(n.ring){
+    const from=Math.atan2(-e.dz,-e.dx),to=Math.atan2(next.dz,next.dx)
+    const sweep=(to-from+tau)%tau
+    const count=Math.max(4,Math.ceil(sweep*9))
+    for(let i=0;i<=count;i++){
+      const angle=from+sweep*i/count
+      points.push(offset(n.p,Math.cos(angle),Math.sin(angle),Math.max(2,n.cut-5)))
+    }
+  }else{
+    const lead=Math.min(e.end,next.start)*.66
+    const c=offset(a,e.dx,e.dz,lead),d=offset(b,next.dx,next.dz,-lead)
+    for(let i=1;i<12;i++){
+      const t=i/12,s=1-t
+      points.push([0,1].map(k=>a[k]*s**3+3*c[k]*s*s*t+3*d[k]*s*t*t+b[k]*t**3))
+    }
+  }
+  points.push(b)
+  const lengths=points.slice(1).map((p,i)=>dist(p,points[i]))
+  return {points,length:lengths.reduce((a,b)=>a+b,0),pose(distance){
+    for(let i=0;i<lengths.length;i++){
+      const len=lengths[i]
+      if(distance>len||len<.0001){distance-=len;continue}
+      const [x,z]=points[i],dx=points[i+1][0]-x,dz=points[i+1][1]-z
+      return [x+distance*dx/len,z+distance*dz/len,heading(dx,dz)]
+    }
+    return [...b,next.angle]
+  }}
+}
+
+function random(seed){
+  return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+}
+function arrivals(net,profile){
+  const rand=random(27),sources=[]
+  // Handle disconnected drawings independently. A closed loop needs an internal source.
+  const seen=new Set()
+  for(const node of net.nodes){
+    if(seen.has(node)||!node.edges.length)continue
+    const group=[],todo=[node]
+    while(todo.length){
+      const n=todo.pop()
+      if(seen.has(n))continue
+      group.push(n);seen.add(n)
+      for(const e of n.edges)todo.push(e.b)
+    }
+    const ends=group.filter(n=>n.edges.length===1)
+    sources.push(...(ends.length?ends.flatMap(n=>n.edges):group[0].edges))
+  }
+  const trips=[],rate={office:.105,school:.09,market:.13,weekend:.05}[profile]
+  for(let t=0;t<600;t++){
+    sources.forEach((start,k)=>{
+      const weight=profile==='office'&&k===0?1.85:profile==='school'&&t<180?1.6:1
+      if(rand()>rate*weight*Math.min(1,10/sources.length))return
+      const path=[start],visited=new Set([start.a])
+      for(let j=0;j<32;j++){
+        const e=path.at(-1)
+        if(visited.has(e.b))break
+        visited.add(e.b)
+        const exits=e.b.edges.filter(x=>x.b!==e.a)
+        if(!exits.length)break
+        const through=exits.find(x=>e.dx*x.dx+e.dz*x.dz>.92)
+        path.push(through&&rand()<.48?through:exits[Math.floor(rand()*exits.length)])
+      }
+      const lanes=path.map((e,i)=>{
+        const to=path[i+1]
+        const cross=to?e.dx*to.dz-e.dz*to.dx:0
+        return Math.abs(cross)<.3?Math.floor(rand()*e.lanes):cross<0?e.lanes-1:0
+      })
+      const kind=rand()<.21?'auto':rand()<.28?'motorcycle':'car'
+      trips.push({id:trips.length+1,t,path,lanes,kind})
+    })
+  }
+  return trips
+}
+
+function run(net,trips,fixed){
+  const states=net.sites.map((n,i)=>({index:i%n.arms.length,until:10+i%5,phase:'green',jump:false}))
+  const queues=net.edges.map(()=>0)
+  const lanes=net.edges.map(e=>Array.from({length:e.lanes},()=>[]))
+  const frames=[],turns=[0,0,0],routes=new Map(),inside=new Map()
+  let next=0,passed=0,wait=0,queueSum=0,admitted=0
+  const cars=[]
+  function light(e){
+    if(e.light==null)return 'free'
+    const s=states[e.b.site]
+    return e.b.arms[s.index]===e?s.phase:'red'
+  }
+  function switchPhase(n,t){
+    const s=states[n.site],arms=n.arms
+    if(t<s.until)return
+    if(s.phase==='green'){s.phase='amber';s.until=t+2;return}
+    if(s.phase==='amber'){s.phase='red';s.until=t+2;return}
+    if(inside.has(n)){s.until=t+1;return}
+    const demand=arms.map(e=>queues[e.id])
+    const order=demand.map((_,i)=>i).sort((a,b)=>demand[b]-demand[a])
+    const lead=order[0],regular=s.resume??((s.index+1)%arms.length)
+    s.jump=!fixed&&!s.jump&&lead!==s.index&&lead!==regular&&demand[lead]>10&&demand[lead]>=1.75*demand[order[1]]
+    s.index=s.jump?lead:regular
+    s.resume=s.jump?regular:null
+    if(!fixed&&!s.jump&&demand.some(Boolean)){
+      while(!demand[s.index])s.index=(s.index+1)%arms.length
+    }
+    s.phase='green'
+    s.until=t+(fixed?19:Math.min(28,8+2*demand[s.index]))
+  }
+  const clear=(e,lane)=>{
+    const tail=lanes[e.id][lane].at(-1)
+    return !tail||tail.s>=6
+  }
+  for(let step=0;step<=1200;step++){
+    const t=step/2
+    queues.fill(0)
+    for(const c of cars)if(!c.arc&&c.speed<.5)queues[c.e.id]++
+    if(Number.isInteger(t)){
+      for(const n of net.sites)switchPhase(n,t)
+      while(next<trips.length&&trips[next].t<=t){
+        const trip=trips[next++],e=trip.path[0],lane=trip.lanes[0]
+        if(!clear(e,lane)||cars.length>=240)continue
+        const car={trip,i:0,e,lane,s:0,speed:5}
+        cars.push(car);lanes[e.id][lane].push(car);admitted++
+      }
+      const vehicles=cars.map(c=>{
+        const [x,z,angle]=c.arc?c.arc.pose(c.s):[...c.e.at(c.s,c.lane),c.e.angle]
+        return [c.trip.id,'',c.trip.kind,x,-z,angle*180/Math.PI]
+      })
+      const queued=queues.reduce((a,b)=>a+b,0)
+      queueSum+=queued
+      const signals=net.lights.map(light)
+      frames.push({vehicles,signals,stopped:queued,turns:[...turns],passed,phase:'network',routes:[],
+        groups:[],queues:Object.fromEntries(net.lights.map(e=>[e.tag,queues[e.id]])),
+        sites:states.map(s=>({phase:s.phase,left:s.until-t,index:s.index,jump:s.jump})),
+        metrics:[wait/Math.max(1,admitted),queueSum/(t+1),cars.length,passed*3600/Math.max(1,t)]})
+    }
+    // Each crossing is reserved until the vehicle clears it. Do not enter a blocked exit.
+    for(let k=cars.length-1;k>=0;k--){
+      const c=cars[k],{trip,e,lane}=c,n=e.b
+      const dest=trip.path[c.i+1],out=trip.lanes[c.i+1]
+      if(c.arc){
+        c.s+=3.5
+        if(c.s>=c.arc.length){
+          const active=inside.get(n)
+          active.delete(c)
+          if(!active.size)inside.delete(n)
+          if(n.arms.length>2){
+            const cross=e.dx*dest.dz-e.dz*dest.dx
+            turns[Math.abs(cross)<.35?1:cross<0?0:2]++
+          }
+          c.i++;c.s=0;c.e=dest;c.lane=out;c.arc=null;c.speed=6
+          lanes[dest.id][out].push(c)
+        }
+        continue
+      }
+      const line=lanes[e.id][lane],leader=line[line.indexOf(c)-1]
+      let go=!dest||((light(e)==='green'||e.light==null)&&clear(dest,out))
+      let arc
+      if(!leader&&dest&&go&&e.length-c.s<=6){
+        const key=[e.id,lane,dest.id,out].join('.')
+        if(!routes.has(key))routes.set(key,connector(e,lane,dest,out))
+        arc=routes.get(key)
+        for(const other of inside.get(n)||[]){
+          // Allow platoons and movements that do not share a swept path.
+          if(arc===other.arc?other.s<7:arc.points.some(a=>other.arc.points.some(b=>dist(a,b)<3.2))){
+            go=false;break
+          }
+        }
+      }
+      const room=Math.max(0,leader?leader.s-c.s-5.8:go?Infinity:e.length-c.s)
+      c.speed=Math.min(10,c.speed+1.5,room*2,Math.sqrt(6*room))
+      c.s+=c.speed*.5
+      if(c.speed<.5)wait+=.5
+      if(leader||!go||c.s<e.length-.001)continue
+      line.shift()
+      if(!dest){cars.splice(k,1);passed++;continue}
+      c.arc=arc;c.s=0
+      if(!inside.has(n))inside.set(n,new Set())
+      inside.get(n).add(c)
+    }
+  }
+  return frames
+}
+
+export function simulate(net,profile){
+  const trips=arrivals(net,profile)
+  const a=run(net,trips,false),b=run(net,trips,true)
+  return a.map((frame,i)=>[frame,b[i]])
+}

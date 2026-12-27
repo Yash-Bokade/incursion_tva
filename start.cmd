@@ -14,6 +14,10 @@ if not defined PY goto offline
 if errorlevel 1 pause
 exit /b
 :offline
+if exist "index.html" (
+  where py >nul 2>nul && (py -3 -m scripts.play && exit /b)
+  where python >nul 2>nul && (python -m scripts.play && exit /b)
+)
 if exist "TVA Demo.html" (
   start "" "TVA Demo.html"
 ) else (

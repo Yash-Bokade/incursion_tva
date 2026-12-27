@@ -94,40 +94,9 @@ export const neighbors=(map,i)=>map.roads.filter(([a,b])=>a===i||b===i)
   .map(([a,b,l])=>[a===i?b:a,l])
 export const radius=(map,i)=>Math.max(44,...neighbors(map,i).map(([,l])=>l*10+28))
 export function junction(map,i){
-  if(neighbors(map,i).length<3)return 'point'
+  const degree=neighbors(map,i).length
+  if(degree<2)return 'point'
+  if(degree===2)return map.nodes[i][2]==='signal'?'signal':'point'
   return map.nodes[i][2]||'signal'
-}
-
-// Illustrative paths in the left lane. At a roundabout follow a clockwise arc.
-export function paths(map){
-  const links=map.nodes.map((_,i)=>neighbors(map,i))
-  const exits=links.flatMap((l,i)=>l.length===1?[i]:[])
-  return (exits.length?exits:links.map((_,i)=>i)).slice(0,30).flatMap((start,k)=>
-    [0,1,2].map(turn=>{
-      let i=start,prev=-1,d='',length=0
-      for(let step=0;step<16;step++){
-        const options=links[i].filter(([j])=>j!==prev)
-        if(!options.length)break
-        const [j,l]=options[(turn+k+step)%options.length]
-        const a=map.nodes[i],b=map.nodes[j],len=distance(a,b)
-        const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len
-        const at=u=>[a[0]+u*dx+dy*l*4,a[1]+u*dy-dx*l*4]
-        const ring=junction(map,i)==='roundabout'
-        const from=ring?radius(map,i)-9:prev<0?0:Math.min(len*.3,27)
-        const end=junction(map,j)==='roundabout'?radius(map,j)-9:links[j].length===1?0:Math.min(len*.3,27)
-        if(!d)d='M'+at(from)
-        else if(ring){
-          const c=map.nodes[prev],r=from
-          const angle=(Math.atan2(dy,dx)-Math.atan2(c[1]-a[1],c[0]-a[0])+Math.PI*2)%(Math.PI*2)
-          d+=' A'+r+' '+r+' 0 '+Number(angle>Math.PI)+' 1 '+at(from)
-          length+=angle*r
-        }else d+=' Q'+a.slice(0,2)+' '+at(from)
-        d+=' L'+at(len-end)
-        length+=len-from-end+(ring?0:from*2)
-        prev=i;i=j
-        if(i===start)break
-      }
-      return {d,duration:Math.max(2,length/58)}
-    }).filter(p=>p.d))
 }
 

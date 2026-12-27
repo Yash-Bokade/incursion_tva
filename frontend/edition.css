@@ -1,0 +1,172 @@
+@font-face{font-family:Newsreader;src:url('@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:Newsreader;font-style:italic;src:url('@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Inter Variable';src:url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');font-weight:100 900;font-display:swap}
+:root{
+ --ink:#172f3b;--accent:#274e60;--muted:#52616a;--gold:#99631d;--line:#283f4a30;--radius:4px;
+ --paper:#f9f5eb;--glass:linear-gradient(118deg,#fffef9ba,#f7f7f4a0 56%,#e8eff3a3);
+ --shadow:0 8px 24px #202c3710,inset 0 1px #ffffffbf;
+ --mono:"IBM Plex Mono",monospace;--serif:Newsreader,Georgia,serif;
+ color:var(--ink);background:#ede9df
+}
+body{min-height:100vh;background:radial-gradient(ellipse at 86% 2%,#eecc978c,transparent 32%),
+ radial-gradient(ellipse at 8% 40%,#fffaeb 4%,transparent 59%),
+ linear-gradient(138deg,#f1eadb 17%,#e3e6e3 55%,#b0c4cf 102%);background-attachment:fixed}
+body:before,body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0}
+body:before{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 190 190' xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.81' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23n)' d='M0 0h190v190H0z'/%3E%3C/svg%3E");opacity:.16;filter:grayscale(1);mix-blend-mode:multiply}
+body:after{opacity:.31;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='657' height='513' viewBox='0 0 657 513'%3E%3Cpath stroke='%23fff' stroke-width='.85' d='m41 3 1 152M55 349l-.4 55m519-39-2 146M225 38l-16 15m275 14 2 130M347 380l14-34M33 387l11 9m83-258-5 21'/%3E%3Cpath stroke='%23765d3f' opacity='.52' stroke-width='.7' d='M159 436l13-39M43 63l-1 19m374 27 7 8m187 129-2 28M224 53l2-3'/%3E%3C/svg%3E");z-index:0}
+#root{position:relative;z-index:1}
+header{background:linear-gradient(95deg,#fffdf499,#f6f5ec69 62%,#fff9ec7d);backdrop-filter:blur(18px);border-bottom:1px solid #98764066}
+.brand{font:650 28px/1 var(--serif);letter-spacing:-1.5px;gap:11px}
+.brand img{width:37px}
+.brand span,.connection,nav button,.networkInfo,.planHint,.tools small,.timeline,.siteCaption,.sectionTitle span,.studioNote,.turns,.roadTag,.lights,.countdown,.axis,.gridline,.metric .value,.chartHeader div,.watch button,.lamp,.savedMap,.status small{font-family:var(--mono);font-weight:500}
+.brand span,.connection,nav button,.networkInfo,.sectionTitle span,.studioNote{font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+.brand span{color:var(--muted);letter-spacing:1.5px;line-height:1.15;width:68px;border-left:1px solid #ac8c5e;padding-left:12px}
+nav{gap:30px;margin-left:clamp(30px,6vw,98px)}
+nav button{gap:8px;color:#40535e;letter-spacing:.8px;font-size:12px}
+nav button[aria-current],nav button:hover{color:var(--gold)}
+nav button[aria-current]:after{background:#bd8b40;height:2px}
+nav svg.lucide{width:16px}
+.connection{color:#374853}
+.help{border-color:#9876405e;color:var(--ink)}
+.wrap{width:min(1376px,92%)}
+.heading{padding:30px 0 21px;gap:16px}
+h1,h2,.sectionTitle h2{font-family:var(--serif);font-weight:510;color:var(--ink)}
+h1{font-size:clamp(36px,3.6vw,60px);letter-spacing:-.048em;line-height:1.04}
+h1 em{font-weight:420;color:#785126}
+h2,.sectionTitle h2{font-size:24px;letter-spacing:-.68px;line-height:1.13}
+h2 svg.lucide{color:var(--gold);stroke-width:1.65;margin-top:-4px}
+dialog{background:var(--glass);box-shadow:var(--shadow);border:1px solid #52626c4a;backdrop-filter:blur(17px)}
+.dialog,dialog{background-color:#fffdf6e6}
+button,button span,select,input,dialog,.segment,.turns,.roadTag,.select select,.cameraTools,.lamp,.countdown,.metric span,.watch button,.lights b,.presets>button,.presets>button svg:first-child,.inspector input,.inspector select,.lanePicker,.lanePicker button,.tools button,.mapName button,.turnGrid,.turnGrid td span,.switch span:after,.alert,.loading>div,.timeline input,.mapLabel,.expand,.actions button,.turnStatus,.switch span,.segment button{border-radius:3px}
+.actions>button,.select select,.inspector input,.inspector select,.siteRow select,.lanePicker{background:#fffffa85;border:1px solid #263f5042;color:var(--ink);box-shadow:inset 0 1px #ffffffa1}
+button:hover:not(:disabled){color:#905b18}
+.actions>button:hover:not(.primary),.select select:hover,.inspector input:hover,.inspector select:hover{background:#fffdf7ba;border-color:#98764094}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #b48543}
+.actions button,.primary{font-size:13px}
+.primary,.actions .primary{background:#233f4c;transition:color .15s;border:1px solid #1e3742;color:#fffbf1;box-shadow:0 3px 10px #202c371a,inset 0 1px #ffffff40}
+.primary:hover:not(:disabled),.actions .primary:hover:not(:disabled){background:#1d333e;color:#f6daac}
+.primary svg{color:#ebc68c}
+.actions .select select{font-family:var(--mono)}
+.workspace{grid-template-columns:minmax(0,1fr) clamp(320px,27%,360px);gap:17px}
+.playerSlot{display:grid;grid-template-columns:minmax(0,1fr)}
+.player{min-height:500px;overflow:hidden}
+.player.full{min-height:0;background:#f3f2e9;inset:1.5vh 1.5vw;z-index:20;box-shadow:0 0 0 100vmax #10232edb}
+.map{isolation:isolate;background:#b7c1a7}
+.map canvas{filter:saturate(.75) contrast(1.04)}
+.map:after,.board:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,#fac97b36,transparent 45%,#22486255);mix-blend-mode:soft-light;box-shadow:inset 0 0 100px #202d3b46}
+.mapLabel,.expand,.turns,.cameraTools,.loading>div{background:#fffaf0df;backdrop-filter:blur(14px);border:1px solid #fffdf2c9;box-shadow:0 2px 12px #0b181d33;color:var(--ink)}
+.mapLabel,.turns{font:500 12px var(--mono)}
+.mapLabel:hover,.expand:hover,.cameraTools button:hover{background:#fff5dc}
+.cameraTools button{border-color:var(--line)}
+.roadTag{background:#142833e8;border:1px solid #f8f0d885;padding:4px 7px;letter-spacing:.2px}
+.customTag{font-size:10px;padding:2px 5px}
+.customTag:before{width:7px;height:7px}
+.timeline{height:50px;color:#4b5b66;font-size:12px;border-top:1px solid #a18455}
+.timeline input{height:4px;background:linear-gradient(to right,#ad813d var(--seek),#293a422b var(--seek))}
+.timeline input::-webkit-slider-thumb{background:#1f404e;border-radius:2px;width:10px;height:16px}
+aside{gap:13px}
+.settings,.status{padding:18px 20px;gap:13px}
+.settings,.settings h2,.switch,.signal,.metric>div,.inspector label,.inspector p,.planHint{color:var(--ink)}
+.settings .select,.segment{margin-top:6px}
+.settings .select select{height:38px}
+.customLayout select{padding-left:12px}
+.segment,.turnStatus,.lights b,.countdown,.tools button:hover,.mapName button,.studio button[aria-pressed=true],.lanePicker button:hover,.presets>button svg:first-child,.watch button,.editMap,.siteRow button{background:#1b384710;color:var(--ink)}
+.segment button[aria-pressed=true],.tools button[aria-pressed=true],.lanePicker button[aria-pressed=true]{color:#fff9ea!important;background:#284654;box-shadow:none}
+.segment button[aria-pressed=true] svg,.tools button[aria-pressed=true] svg{color:#f6ce94}
+.status .signal,.switch{border-color:var(--line)}
+.switch span{background:#677b8766}
+.switch span:after{border-radius:2px}
+.countdown,.watch button,.turnStatus strong,.inspector>button,.presets h2 button{color:#855312}
+.watch button,.countdown{background:#b4863d22}
+.watch button:hover,.turnStatus:hover,.editMap:hover,.siteRow button:hover{background:#b68b4e2e}
+.networkInfo{color:var(--muted);font-size:10px}
+.siteRow,.siteCaption{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.siteRow select{height:35px;padding:0 8px;min-width:0;font-size:13px;flex:1}
+.siteRow button,.editMap{padding:9px 12px;font-size:13px}
+.customStatus .lights{display:flex;flex-wrap:wrap;max-height:125px;overflow-y:auto}
+.customStatus .lights>div{min-width:42px}
+.siteCaption{font-size:12px}
+.sectionTitle{border-top:1px solid #8163345c;margin:23px 0 14px;padding-top:17px}
+.sectionTitle h2{font-size:27px}
+.sectionTitle span{color:#384c59}
+.metric .value{letter-spacing:-1.3px;font-size:27px}
+.metric .value small{font-size:12px}
+.metric span{background:transparent;width:auto;height:22px;color:var(--tone)}
+.metric span svg.lucide{width:20px;height:20px}
+th{background:#3f55600c;color:var(--ink)}
+td{border-color:var(--line)}
+.chartHeader i+i{background:#b0782f}
+.chartHeader,.chartBody{color:var(--muted)}
+.board{position:relative;background:radial-gradient(#51616a38 1px,transparent 1.25px) center/18px 18px,linear-gradient(134deg,#ede8d9,#cdd9d8);border-color:var(--line)}
+.board:after{opacity:.55}
+.studio aside>section{gap:12px}
+.studio .studioNote{font-size:10px;text-transform:none;letter-spacing:.2px;line-height:1.55;margin-top:0}
+.presets>button{border-color:var(--line)}
+.presets>button:hover,.presets button[aria-pressed=true]{background:#fef4de9e;border-color:#bd9658}
+.presets>button[aria-pressed=true] svg:first-child{background:#e7d3aa66;color:#8a581d}
+.presets>button small{color:var(--muted)}
+@media(max-width:1100px){.wrap{width:95%}nav{gap:18px;margin-left:28px}.brand span{display:none}.settings,.status{padding:16px}.workspace{gap:12px}}
+@media(max-width:880px){.workspace{grid-template-columns:minmax(0,1fr)}.connection{display:none}.help{margin-left:auto}.player{min-height:0}.wrap{width:94%}nav button{font-size:11px}.heading{padding:23px 0 16px}.heading .actions{gap:6px}h1{font-size:35px}.settings,.status{gap:14px}.metric .value{font-size:23px}}
+@media(max-width:780px){.heading{flex-wrap:wrap}.heading .actions{width:100%}.sumoBtn{margin-right:auto}.brand img{width:30px}}
+@media(max-width:690px){.wrap{width:93%}.heading{padding:20px 0 13px;gap:11px}nav{margin:0;gap:8px}nav button{font-size:11px;letter-spacing:.4px}.brand span{display:block;border:none;width:auto}.brand{font-size:23px}.settings,.status{gap:12px}.sectionTitle h2{font-size:23px}.sectionTitle span{font-size:9px}.timeline{gap:8px;padding:0 12px}.metric .value{font-size:20px}.metric>div{font-size:11px}.metric span svg.lucide{width:15px;height:15px}.metric>div{gap:5px}.metric .value small{font-size:10px}.metric{padding:12px 10px}.studio .actions button{font-size:12px}.actions button{font-size:12px}.mapLabel{font-size:11px}.roadTag{padding:3px 4px}.customTag{font-size:9px;padding:1px 3px}.customTag:before{width:5px;height:5px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:0s!important;transition:none!important}}
+
+
+/* Open editorial layout. Rules separate sections, glass is confined to the map controls. */
+header{background:none;backdrop-filter:none}
+.workspace{column-gap:clamp(21px,2.6vw,44px)}
+aside{gap:20px}
+.settings,.status,.studio aside>section{padding:0;min-width:0;justify-content:flex-start}
+.settings,.status{gap:12px}
+.status,.presets{border-top:1px solid #916c3875;padding-top:19px}
+.studio aside .presets{padding-top:18px;gap:0}
+.studio aside .presets h2{margin-bottom:8px}
+.studio .presets>button,.studio .presets>button[aria-pressed=true],.studio .presets>button svg:first-child,.studio .presets>button[aria-pressed=true] svg:first-child{border:none;background:none;color:var(--ink)}
+.studio .presets>button{padding:9px 0;border-bottom:1px solid var(--line);border-radius:0}
+.studio .presets>button[aria-pressed=true],.studio .presets>button[aria-pressed=true] svg:first-child,.studio .presets>button:hover{color:#89571c}
+.studio .presets>button+h2{margin-top:16px}
+.studio .savedMap{padding:7px 0}
+.tools{padding:0 0 12px;min-height:0}
+.tools button,.tools button:hover,.tools button[aria-pressed=true],.lanePicker button,.lanePicker button:hover,.lanePicker button[aria-pressed=true],.mapName button,.segment,.segment button,.segment button[aria-pressed=true],.editMap,.siteRow button,.turnStatus,.turnStatus:hover,.watch button,.watch button:hover,.eventBar,.eventBar button,.eventBar button:hover,.fleetBar span,.countdown,.lights b,.lamp{background:transparent;box-shadow:none;border:none}
+.tools button[aria-pressed=true],.lanePicker button[aria-pressed=true],.segment button[aria-pressed=true],.studio .lanePicker button[aria-pressed=true]{border-bottom:2px solid #99631d;color:#744810!important;border-radius:0;background:none}
+.tools button[aria-pressed=true] svg,.segment button[aria-pressed=true] svg{color:#925e19}
+.lanePicker,.segment{border:0;border-radius:0;padding:0;background:none;border-bottom:1px solid var(--line)}
+.lanePicker button:hover,.tools button:hover{color:var(--gold)}
+.settings .select select,.siteRow select,.inspector select,.inspector input,.seedBox,.watch select,.chartHeader select,.actions .select select,.actions>button:not(.primary),.actions>button:not(.primary):hover{
+  background:none;border:none;box-shadow:none;border-radius:0;border-bottom:1px solid #1d364961
+}
+.actions>button:not(.primary),.actions>button:not(.primary):hover{border:0}
+.actions .select select{border:0}
+.actions .primary{margin-left:6px}
+.settings .select select,.siteRow select,.inspector input,.inspector select,.watch select,.chartHeader select{height:32px;padding-left:0}
+.settings label>.select select{padding-left:27px}
+.settings .layoutRow label>.select select,.settings .customLayout label>.select select{padding-left:0}
+.settings label>.select svg:first-child{left:0}
+.select svg.lucide:last-child{right:4px}
+.settings .select{margin-top:3px}
+.settings label,.inspector label,.settings>div:not(.layoutRow,.customLayout,.tuneRow){font-size:12px;color:#425760}
+.settings h2,.status h2{margin:0 0 2px}
+.switch,.status .signal{padding-top:4px;border-top:0}
+.status .signal{padding-top:9px;border-top:1px solid var(--line)}
+.watch button,.editMap,.turnStatus,.siteRow button,.mapName button,.countdown,.lamp{padding:0;min-height:0}
+.turnStatus{font-size:13px}
+.editMap{justify-content:flex-start;padding-top:8px}
+.lights b{padding:0}.lights>div{gap:4px}
+.fleetBar{gap:6px 12px;color:#394e59}
+.fleetBar span{padding:0;font-family:var(--mono)}
+.lamp.Walk{color:#065f40}
+.eventBar{padding:9px 0;gap:14px;border-top:1px solid var(--line)}
+.eventBar button{padding:0;color:#824f10}
+.timeline,.planHint{padding-inline:0}
+.player.full .timeline,.player.full .eventBar{padding-inline:20px}
+.metric{padding:8px 0 16px}
+.metrics{gap:16px 30px}
+.metrics .value{margin-top:7px}
+.chart{padding-inline:0;border-top:1px solid var(--line)}
+th,td{background:none;border-color:var(--line)}
+td:first-child,th:first-child{padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+@media(min-width:1120px){.metrics:not(.seven){grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}.metric>div{font-size:13px}.metric .value{font-size:23px}.metric .value small{font-size:11px}}
+@media(max-width:880px){.status{padding:0;border:none}.studio aside .presets{border:0;padding:0}.playerSlot{min-height:380px}aside{gap:23px}.metrics{gap:14px 24px}}
+@media(max-width:690px){.status,.studio aside .presets{padding-top:18px;border-top:1px solid var(--line)}aside{gap:20px}.metrics{gap:9px 16px}.metric>div{font-size:11px}.metrics .value{font-size:20px}.eventBar{gap:9px}.actions .primary{margin:0}.tools{gap:2px}.workspace{gap:20px}.studio aside>section{gap:11px}}

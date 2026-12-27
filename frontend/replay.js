@@ -3,19 +3,24 @@ const blob=(packed,type)=>new Blob([Uint8Array.from(atob(packed), c => c.charCod
 
 const EMISSION_RATE={motorcycle:[.14,.38,.32,.88],auto:[.24,.62,.56,1.45],car:[.35,1.15,.82,2.68],bus:[.95,3.4,2.5,8.9],ambulance:[.45,1.45,1.08,3.48],fire:[1.05,3.6,2.75,9.45]}
 
-function enrichFrames(frames){
+export function enrichFrames(frames){
   for(let mode=0;mode<2;mode++){
+    // Only a backwards pass knows the next frame's corrected remaining time.
+    for(let t=frames.length-2;t>=0;t--){
+      const cur=frames[t][mode],next=frames[t+1][mode]
+      if(cur.phase!=='network')cur.left=cur.phase===next.phase?next.left+1:1
+    }
     let fuelMl=0, co2G=0
     for(let t=0;t<frames.length;t++){
-      const current=frames[t][mode], next=frames[t+1]?.[mode]
-      if(next) current.left=current.phase===next.phase ? next.left+1 : 1
+      const current=frames[t][mode]
+
       if(!current.fleet){
         const fleet={motorcycle:0,auto:0,car:0,bus:0,ambulance:0,fire:0}
         for(const v of current.vehicles||[]) fleet[v[2]]=(fleet[v[2]]||0)+1
         current.fleet=fleet
       }
       if(current.metrics.length<6){
-        const queued=Object.values(current.queues||{}).reduce((a,b)=>a+b,0)
+        const queued=current.stopped??Object.values(current.queues||{}).reduce((a,b)=>a+b,0)
         const totalVis=current.vehicles?.length||0
         const stoppedRatio=totalVis?Math.min(1,queued/totalVis):1
         for(const [kind,n] of Object.entries(current.fleet)){
