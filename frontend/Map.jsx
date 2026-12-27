@@ -108,11 +108,16 @@ function createView(host,ways,lanes,refs){
       flat.drawImage(base.image,-extent/2,-extent/2,extent,extent)
       for(const v of frame?.vehicles||[]){
         const b=targets.get(v[0])||v, f=time%1
-        const [cw,cl,c]={bus:[2.5,10.5,'#ff6643'],car:[1.8,4.3,'#67adff'],motorcycle:[.8,2.1,'#f7f6ec'],auto:[1.45,2.9,'#ffc22b']}[v[2]]
+        const [cw,cl,c]={bus:[2.5,10.5,'#ff6643'],car:[1.8,4.3,'#67adff'],motorcycle:[.8,2.1,'#f7f6ec'],auto:[1.45,2.9,'#ffc22b'],ambulance:[2.1,5.6,'#ffffff'],fire:[2.45,8.8,'#e52d24']}[v[2]]||[1.8,4.3,'#67adff']
         flat.save();flat.translate(v[3]+(b[3]-v[3])*f,-v[4]-(b[4]-v[4])*f)
         flat.rotate((v[5]+(((b[5]-v[5]+540)%360)-180)*f)*Math.PI/180)
         flat.fillStyle=c;flat.fillRect(-cw/2,0,cw,cl)
-        flat.fillStyle='#26374b';flat.fillRect(-cw*.4,cl*.18,cw*.8,cl*.22);flat.restore()
+        flat.fillStyle='#26374b';flat.fillRect(-cw*.4,cl*.18,cw*.8,cl*.22)
+        if(v[2]==='ambulance'||v[2]==='fire'){
+          flat.fillStyle=Math.floor(time*4)%2?'#ff2d2d':'#2b7bff'
+          flat.fillRect(-cw*.35,cl*.32,cw*.7,cl*.14)
+        }
+        flat.restore()
       }
       for(const [id,arm,n,s,start] of frame?.groups||[]){
         flat.save();flat.rotate(arm*tau/ways)

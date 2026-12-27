@@ -1,16 +1,39 @@
 const key=({profile,outage,ways,lanes})=>[profile,Number(outage),ways,lanes].join('-')
 const blob=(packed,type)=>new Blob([Uint8Array.from(atob(packed), c => c.charCodeAt(0))],{type})
 
-// Priority can shorten a phase. Count down to the actual switch in the replay.
-export async function loadRun(settings,signal){
-  const frames=await readFrames(settings,signal)
-  for(let t=frames.length-2;t>=0;t--){
-    for(let mode=0;mode<2;mode++){
-      const current=frames[t][mode], next=frames[t+1][mode]
-      current.left=current.phase===next.phase ? next.left+1 : 1
+const EMISSION_RATE={motorcycle:[.14,.38,.32,.88],auto:[.24,.62,.56,1.45],car:[.35,1.15,.82,2.68],bus:[.95,3.4,2.5,8.9],ambulance:[.45,1.45,1.08,3.48],fire:[1.05,3.6,2.75,9.45]}
+
+function enrichFrames(frames){
+  for(let mode=0;mode<2;mode++){
+    let fuelMl=0, co2G=0
+    for(let t=0;t<frames.length;t++){
+      const current=frames[t][mode], next=frames[t+1]?.[mode]
+      if(next) current.left=current.phase===next.phase ? next.left+1 : 1
+      if(!current.fleet){
+        const fleet={motorcycle:0,auto:0,car:0,bus:0,ambulance:0,fire:0}
+        for(const v of current.vehicles||[]) fleet[v[2]]=(fleet[v[2]]||0)+1
+        current.fleet=fleet
+      }
+      if(current.metrics.length<6){
+        const queued=Object.values(current.queues||{}).reduce((a,b)=>a+b,0)
+        const totalVis=current.vehicles?.length||0
+        const stoppedRatio=totalVis?Math.min(1,queued/totalVis):1
+        for(const [kind,n] of Object.entries(current.fleet)){
+          const [im,mm,ig,mg]=EMISSION_RATE[kind]||EMISSION_RATE.car
+          fuelMl+=n*(im*stoppedRatio+mm*(1-stoppedRatio))
+          co2G+=n*(ig*stoppedRatio+mg*(1-stoppedRatio))
+        }
+        current.metrics=[...current.metrics, Number((fuelMl/1000).toFixed(2)), Number((co2G/1000).toFixed(2)), 0]
+      }
     }
   }
   return frames
+}
+
+// Priority can shorten a phase. Count down to the actual switch in the replay.
+export async function loadRun(settings,signal){
+  const frames=await readFrames(settings,signal)
+  return enrichFrames(frames)
 }
 async function readFrames(settings, signal) {
   if (window.tvaReplays) {
@@ -30,11 +53,18 @@ async function readFrames(settings, signal) {
         window.tvaReplays=JSON.parse(html.slice(start,html.indexOf('</script>',start)))
       }else throw Error('Missing static replay')
     }
-    const stream=blob(window.tvaReplays[key(settings)][0],'application/gzip').stream()
+    const entry=window.tvaReplays[id]
+    if(!entry) throw Error('Scenario not bundled offline')
+    const stream=blob(entry[0],'application/gzip').stream()
     return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).json()
   }
   const response = await fetch('/api/run?' + new URLSearchParams(settings), {signal})
-  if (!response.ok) throw Error('Simulation failed')
+  if (!response.ok) {
+    let detail = ''
+    try { detail = (await response.json()).detail || '' } catch {}
+    if (!detail && response.status >= 500) detail = 'Backend server unreachable or failed on port 8027.'
+    throw Error(detail || 'Simulation failed (' + response.status + ')')
+  }
   return response.json()
 }
 export function saveSumo(settings,mode){

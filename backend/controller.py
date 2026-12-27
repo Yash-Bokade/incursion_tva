@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from .movements import bits
 
 MIN_GREEN, MAX_GREEN, FIXED_GREEN = 12, 42, 26
+EMERGENCY_MIN_GREEN = 6
 AMBER, ALL_RED, WALK, CLEAR = 3, 3, 5, 14
 PED_LIMIT = 75
 
@@ -58,7 +59,7 @@ def best_plan(graph, primary, lanes, priority):
 
 
 class Controller:
-    def __init__(self, adaptive: bool, roads='ABCD', lanes=2, graph=None):
+    def __init__(self, adaptive: bool, roads='ABCD', lanes=2, graph=None, corridor=False):
         self.adaptive = adaptive
         self.roads = roads
         self.index = -1
@@ -68,6 +69,9 @@ class Controller:
         self.clear = max(CLEAR, 7*lanes)
         self.preset = self.fallback = False
         self.graph = graph
+        self.corridor = corridor
+        ways = len(roads)
+        self.arterials = {roads[0], roads[ways // 2]} if ways % 2 == 0 else {roads[0], roads[min(1, ways - 1)]}
         self.lanes = {}
         self.mask = 0
         self.routes = []
@@ -75,15 +79,27 @@ class Controller:
         self.since_walk = 0
         self.decision = None
 
-    def tick(self, now, readings, waiting, oldest, occupied=False):
+    def tick(self, now, readings, waiting, oldest, occupied=False, emergency=None):
         if self.adaptive and (set(readings) != set(self.roads) or
                               any(not r.valid() for r in readings.values())):
             self.fallback = True
         fixed = not self.adaptive or self.fallback
+        emg_arms = [emergency] if isinstance(emergency, str) else list(emergency or ())
+        emg_arms = [d for d in emg_arms if d in self.roads]
+        emg_arm = None
+        if not fixed and emg_arms:
+            emg_arm = max(emg_arms, key=lambda d: readings[d].oldest if d in readings else 0)
         if now < self.until:
+            if self.phase != 'green' or fixed or self.preset:
+                return
+            if emg_arm and now - self.started >= EMERGENCY_MIN_GREEN:
+                served = (self.graph.roads[emg_arm] & self.mask == self.graph.roads[emg_arm]
+                          if self.graph else emg_arm == self.axis)
+                if not served:
+                    return self.set_phase(now, 'amber', AMBER)
+                return
             # A surge can shorten a green only after its guaranteed minimum.
-            if (self.phase != 'green' or fixed or self.preset or self.jump or
-                    now-self.started < MIN_GREEN):
+            if self.jump or now - self.started < MIN_GREEN:
                 return
             busy = dominant(readings)
             if not busy or busy == self.axis:
@@ -100,7 +116,7 @@ class Controller:
             return self.set_phase(now,'all-red',1)
         scheduled = (self.index+1) % 3 == 0 or self.index == len(self.roads)-1
         due = scheduled if fixed else waiting and (
-            oldest >= PED_LIMIT or waiting >= 10 or self.since_walk >= 3)
+            oldest >= PED_LIMIT or (not emg_arm and (waiting >= 10 or self.since_walk >= 3)))
         if self.phase == 'all-red' and due:
             self.since_walk = 0
             return self.set_phase(now,'walk',WALK)
@@ -111,17 +127,25 @@ class Controller:
             while not readings[self.roads[next_index]].count:
                 next_index = (next_index+1) % len(self.roads)
         scheduled_arm = self.roads[next_index]
-        busy = None if fixed or self.jump else dominant(readings)
-        self.jump = bool(busy and busy != scheduled_arm)
-        if not self.jump:
-            self.index = next_index
-        self.axis = busy or scheduled_arm
+        if emg_arm:
+            self.jump = emg_arm != scheduled_arm
+            if not self.jump:
+                self.index = next_index
+            self.axis = emg_arm
+        else:
+            busy = None if fixed or self.jump else dominant(readings)
+            self.jump = bool(busy and busy != scheduled_arm)
+            if not self.jump:
+                self.index = next_index
+            self.axis = busy or scheduled_arm
         self.since_walk += 1
-        self.decision = dict(scheduled=scheduled_arm, jump=self.jump,
+        in_wave = bool(self.corridor and not fixed and self.axis in self.arterials and (now % 60) < 28)
+        self.decision = dict(scheduled=scheduled_arm, jump=self.jump, emergency=emg_arm,
+                             corridor=in_wave,
                              queues={d:r.queued for d,r in readings.items()} if not fixed else {})
         if self.graph:
             self.mask = (self.graph.roads[self.axis] if fixed else
-                         best_plan(self.graph,self.axis,self.lanes,self.jump))
+                         best_plan(self.graph,self.axis,self.lanes,self.jump or bool(emg_arm)))
             self.routes = self.graph.names(self.mask)
 
         duration = FIXED_GREEN
@@ -132,7 +156,11 @@ class Controller:
             other = max(score(r) for d,r in readings.items() if d != self.axis)
             share = own / (own + other + 12)
             duration = MIN_GREEN + round(min((MAX_GREEN-MIN_GREEN)*share, .25*own))
-            if waiting:
+            if in_wave and readings[self.axis].count:
+                duration = min(MAX_GREEN, duration + 6)
+            if emg_arm:
+                duration = max(duration, min(MAX_GREEN, 16 + 2*readings[emg_arm].queued))
+            elif waiting:
                 duration = min(duration,max(MIN_GREEN,PED_LIMIT-oldest-AMBER-ALL_RED))
         self.started = now
         self.preset = fixed and self.adaptive

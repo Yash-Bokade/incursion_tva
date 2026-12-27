@@ -282,7 +282,7 @@ function wheels(p,width,len,r){
     p.part('wheel',x+s*.13,r,z,.05,r*1.1,r*1.1,0x98a7b4)
   }
 }
-function vehicle(p,kind,id){
+function vehicle(p,kind,id,blink=0){
   const color=pick(paint,id*7+3)
   if(kind==='motorcycle'){
     for(const s of [-1,1])p.part('wheel',0,.32,s*.71,.19,.62,.62,tire)
@@ -293,6 +293,41 @@ function vehicle(p,kind,id){
     p.ball(0,1.73,-.1,.52,.54,.54,tire)
     p.box(0,1.69,-.3,.39,.16,.11,0x547595)
     p.box(0,.77,-.86,.24,.23,.07,0xfff3bf)
+    return
+  }
+  if(kind==='ambulance'){
+    const w=2.1, l=5.6
+    p.box(0,.95,0,w,1.15,l,0xfafbfd)
+    p.box(0,1.75,.55,w-.08,1.15,l*.62,0xffffff)
+    p.part('roof',0,1.55,-1.2,w*.92,.58,l*.28,glass)
+    p.box(0,1.15,.55,w+.03,.18,l*.6,0xe2312d)
+    for(const s of [-1,1]){
+      p.box(s*(w/2+.02),1.72,.55,.04,.46,.14,0xe2312d)
+      p.box(s*(w/2+.02),1.72,.55,.04,.14,.46,0xe2312d)
+    }
+    p.box(-.38,2.41,-.3,.52,.18,.26,blink?0xff2a2a:0x365278)
+    p.box(.38,2.41,-.3,.52,.18,.26,blink?0x365278:0x2b7bff)
+    wheels(p,w,l,.38)
+    for(const s of [-1,1]){
+      p.box(s*w*.34,.79,-l/2,w*.24,.17,.09,0xfff4cc)
+      p.box(s*w*.34,.81,l/2,w*.24,.19,.09,0xf22d28)
+    }
+    return
+  }
+  if(kind==='fire'){
+    const w=2.45, l=8.8
+    p.box(0,1.3,0,w,1.8,l,0xd9261c)
+    p.box(0,2.25,-2.5,w-.06,1.1,2.6,0xc91e16)
+    p.box(0,2.22,-3.79,w*.88,.76,.1,glass)
+    p.box(0,1.38,1.1,w+.04,1.2,4.4,0xd6dde6)
+    p.box(0,2.35,1.2,1.1,.28,5.2,0xebeff4)
+    p.box(-.52,2.92,-2.2,.44,.22,.28,blink?0xff2e2a:0xffaa22)
+    p.box(.52,2.92,-2.2,.44,.22,.28,blink?0xffaa22:0xff2e2a)
+    wheels(p,w,l,.46)
+    for(const s of [-1,1]){
+      p.box(s*w*.34,.79,-l/2,w*.24,.17,.09,0xfff4cc)
+      p.box(s*w*.34,.81,l/2,w*.24,.19,.09,0xf22d28)
+    }
     return
   }
   const bus=kind==='bus',auto=kind==='auto'
@@ -329,17 +364,17 @@ function vehicle(p,kind,id){
 }
 
 export function traffic(p,frame,targets,t,radius){
-  const frac=t%1
+  const frac=t%1, blink=Math.floor(t*4)%2
   for(const v of frame?.vehicles||[]){
     const [id,,kind,x,y,heading]=v
     const b=targets.get(id)||v
     const angle=rad(heading+(((b[5]-heading+540)%360)-180)*frac)
-    const half={bus:5.25,auto:1.45,motorcycle:1.05,car:2.15}[kind]
+    const half={bus:5.25,auto:1.45,motorcycle:1.05,car:2.15,ambulance:2.8,fire:4.4}[kind]||2.15
     const px=x+(b[3]-x)*frac-half*Math.sin(angle)
     const pz=-y-(b[4]-y)*frac+half*Math.cos(angle)
     if(Math.abs(px)>radius || Math.abs(pz)>radius)continue
     p.at(px,pz,angle)
-    vehicle(p,kind,id)
+    vehicle(p,kind,id,blink)
   }
 }
 
