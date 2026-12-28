@@ -175,7 +175,7 @@ export default function MapStudio({run,draftRef}){
   function download(){
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([JSON.stringify(map,null,2)],{type:'application/json'}))
-    a.download=(map.name.trim()||'TVA map')+'.json';a.click()
+    a.download=(map.name.trim()||'RASTA map')+'.json';a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
   async function upload(e){
@@ -184,7 +184,7 @@ export default function MapStudio({run,draftRef}){
     try{
       if(file.size>100000)throw Error()
       open(planarize(JSON.parse(await file.text())))
-    }catch{say('Choose a valid TVA map JSON file.')}
+    }catch{say('Choose a valid RASTA map JSON file.')}
   }
   const hint=
     drawing?start?'Tap the end of the road. Escape cancels.':'Tap two points to connect them. Crossings join automatically.':

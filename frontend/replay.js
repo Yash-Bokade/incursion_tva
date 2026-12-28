@@ -88,7 +88,7 @@ export function saveSumo(settings,mode){
   const a=document.createElement('a')
   a.href=window.tvaReplays?URL.createObjectURL(blob(recording(settings)[mode+1],'application/zip')):
     '/api/sumo.zip?'+new URLSearchParams({...settings,mode})
-  a.download='TVA-'+key(settings)+(settings.emergency?'-emergency':'')+'-'+(mode?'fixed':'adaptive')+'.zip'
+  a.download='RASTA-'+key(settings)+(settings.emergency?'-emergency':'')+'-'+(mode?'fixed':'adaptive')+'.zip'
   a.click()
   if(window.tvaReplays)setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }

@@ -69,6 +69,14 @@ export default function Settings({net,layouts,choose,ways,lanes,setLanes,profile
       </label>
       {!net&&<LaneCount {...{lanes,setLanes}}/>}
     </div>
+    <div className="seedBox">
+      <label htmlFor="seed" title="Reuse this number with the same settings to repeat vehicle arrivals">Vehicle seed</label>
+      <input id="seed" type="number" min="0" max="999999" step="1" value={seed}
+        onChange={e=>setSeed(Math.max(0,Math.min(999999,Math.trunc(Number(e.target.value)||0))))}/>
+      <button type="button" title="Randomize seed" onClick={()=>setSeed((seed+1+Math.floor(Math.random()*999999))%1000000)}>
+        <Shuffle/>Shuffle
+      </button>
+    </div>
     <details className="demand">
       <summary>
         <span className="demandGlyph" aria-hidden="true">
@@ -86,16 +94,6 @@ export default function Settings({net,layouts,choose,ways,lanes,setLanes,profile
           <input type="range" style={{'--percent':(intensity-50)+'%'}} aria-label="Demand intensity" aria-valuetext={intensity+'%'} min="50" max="150" step="10" value={intensity}
             onChange={e=>setIntensity(Number(e.target.value))}/>
         </label>
-        <div className="seedField">
-          <label htmlFor="seed">Seed</label>
-          <div className="seedBox">
-            <input id="seed" type="number" min="0" max="999999" value={seed}
-              onChange={e=>setSeed(Math.max(0,Math.min(999999,Math.trunc(Number(e.target.value)||0))))}/>
-            <button type="button" title="Randomize seed" onClick={()=>setSeed(Math.floor(1+Math.random()*9999))}>
-              <Shuffle/>
-            </button>
-          </div>
-        </div>
       </div>
       {!defaults&&<button className="resetDemand" onClick={reset}><RotateCcw/>Restore default demand</button>}
     </details>

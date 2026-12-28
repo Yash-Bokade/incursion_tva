@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113 32" fill="#ffcc66">
-  <title>TVA</title>
-  <path d="M0 0h33l4 8H0zm13 11h10v21H13z"/>
-  <path d="M36 0h11l9 20 9-20h11L61 32H51z"/>
-  <path d="M71 32 86 0h11l16 32h-12L91.5 11 82 32Z"/>
-  <path d="m85 32 4-8h5l4 8z" fill="#eff5fa"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 178 34" fill="#ffcc66" fill-rule="evenodd">
+  <title>RASTA</title>
+  <path d="M0 33V1h21q11 0 11 11 0 8-7 10l9 11H22L14 22H9v11zm9-19h12V9H9z"/>
+  <path d="M34 33 48 1h11l14 32H63L53.5 10 44 33zM47 33l3-7h7l3 7z"/>
+  <path d="M75 33v-8h21v-4H84q-10 0-10-10T84 1h21v8H84v4h12q10 0 10 10t-10 10z"/>
+  <path d="M108 1h34l-3 8h-10v24h-10V9h-11z"/>
+  <path d="M139 33 153 1h11l14 32h-10l-9.5-23-9.5 23z"/>
+  <path d="M152 33l3-7h7l3 7z" fill="#fff5df"/>
 </svg>

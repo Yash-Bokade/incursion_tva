@@ -164,12 +164,12 @@ function save(data,settings,net){
   if(net){
     const rows=['scenario,mix,intensity_pct,corridor,emergency,seed,second,plan,signals,avg_wait_s,avg_queue,vehicles,throughput_per_hour,est_fuel_l,co2_kg,emergency_wait_s,arrived,left,through,right,'+net.lights.map(e=>'queue_'+e.tag).join(',')]
     data.forEach((pair,t)=>pair.forEach((f,m)=>rows.push([settings.profile,settings.mix,settings.intensity,settings.corridor,settings.emergency,settings.seed,t,m?'fixed':'adaptive',f.signals.join(' '),...f.metrics,f.passed,...f.turns,...Object.values(f.queues)].join(','))))
-    return csv(rows,'tva-custom-'+settings.profile+'.csv')
+    return csv(rows,'rasta-custom-'+settings.profile+'.csv')
   }
   const {profile,outage,ways,lanes,intensity,seed,mix,emergency,corridor}=settings
   const rows=['scenario,mix,intensity_pct,corridor,emergency,outage,seed,second,plan,phase,lead,permitted_routes,priority_jump,emergency_active,scheduled,link_states,avg_vehicle_wait_s,avg_queue_vehicles,avg_pedestrian_wait_s,throughput_veh_h,est_fuel_l,co2_kg,emergency_wait_s,passed,ways,lanes_per_direction,left,through,right,'+Object.keys(data[0][0].queues).map(k=>'queue_'+k).join(',')]
   data.forEach((pair,t)=>pair.forEach((r,i)=>rows.push([profile,mix,intensity,corridor,emergency,outage,seed,t,i?'fixed':'adaptive',r.phase,r.decision?r.axis:'',r.routes.join(' '),!!r.decision?.jump,r.decision?.emergency||'',r.decision?.scheduled||'',r.signals,r.metrics[0],r.metrics[1],r.metrics[2],r.metrics[3],r.metrics[4]??0,r.metrics[5]??0,r.metrics[6]??0,r.passed,ways,lanes,...r.turns,...Object.values(r.queues)].join(','))))
-  csv(rows,'tva-'+ways+'x'+lanes+'-'+profile+(outage?'-outage':'')+(emergency?'-emg':'')+'.csv')
+  csv(rows,'rasta-'+ways+'x'+lanes+'-'+profile+(outage?'-outage':'')+(emergency?'-emg':'')+'.csv')
 }
 function csv(rows,name){
   const a=document.createElement('a')
@@ -277,7 +277,16 @@ function App(){
   const [focus,setFocus]=useState(null)
   const [ways,setWays]=useState(4), [lanes,setLanes]=useState(3), [viewer,setViewer]=useState(false)
   const [profile,setProfile]=useState('office'), [mix,setMix]=useState('balanced')
-  const [intensity,setIntensity]=useState(100), [seed,setSeed]=useState(27)
+  const [intensity,setIntensity]=useState(100), [seed,setSeed]=useState(()=>{
+    const value=new URLSearchParams(location.search).get('seed')
+    return /^[0-9]{1,6}$/.test(value)?Number(value):27
+  })
+  useEffect(()=>{
+    const url=new URL(location.href)
+    if(seed===27)url.searchParams.delete('seed')
+    else url.searchParams.set('seed',String(seed))
+    if(location.protocol!=='file:'&&url.href!==location.href)history.replaceState(history.state,'',url)
+  },[seed])
   const [mode,setMode]=useState(0)
   const [outage,setOutage]=useState(false), [emergency,setEmergency]=useState(emergencyDemo), [corridor,setCorridor]=useState(false)
   const compare=route==='#comparison'
@@ -341,7 +350,7 @@ function App(){
   return <>
     <Backdrop/>
     <header>
-      <div className="brand"><img width="79" height="24" src="/logo.svg" alt="TVA"/><span>Junction Lab</span></div>
+      <div className="brand"><img width="79" height="24" src="/logo.svg" alt="RASTA"/><span>Junction Lab</span></div>
       <nav aria-label="Workspace">
         <button aria-current={!studio&&!compare?'page':undefined} onClick={()=>location.hash='simulation'}><Box/>Simulation</button>
         <button aria-current={compare?'page':undefined} disabled={!studio&&!data} onClick={()=>{setMetric(0);location.hash='comparison'}}><BarChart3/>Comparison</button>

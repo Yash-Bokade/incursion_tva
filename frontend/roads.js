@@ -26,7 +26,7 @@ export function snap(map,p){
 }
 export function validate({name,nodes,roads}){
   if(typeof name!=='string'||name.length>60||!Array.isArray(nodes)||nodes.length>160||
-    !Array.isArray(roads)||roads.length>250)throw Error('Use a TVA map with up to 160 points and 250 roads.')
+    !Array.isArray(roads)||roads.length>250)throw Error('Use a RASTA map with up to 160 points and 250 roads.')
   const valid=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max
   for(const n of nodes){
     if(!Array.isArray(n)||n.length>3||!valid(n[0],960)||!valid(n[1],600)||

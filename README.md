@@ -1,4 +1,4 @@
-# TVA / Junction Lab
+# RASTA / Junction Lab
 
 [Run the sim](https://yash-bokade.github.io/incursion_tva/) · [Follow the ambulance](https://yash-bokade.github.io/incursion_tva/?emergency=1) · [Make a map](https://yash-bokade.github.io/incursion_tva/#maps)
 
@@ -8,6 +8,7 @@ And yeah, roads here in India don’t always meet at 90°. Draw the junction you
 
 ## Try it
 
+- Set **Vehicle seed** or hit **Shuffle** for different arrivals. Same settings + same seed = same traffic. Try [seed 42](https://yash-bokade.github.io/incursion_tva/?seed=42). The default is 27.
 - Click **Office rush** to switch scenarios. Use **− / +** to change lanes. Try dusk, then hit the sun icon for daylight. Space pauses the run. The arrow keys jump five seconds when the page has focus.
 - **Simulation settings → Emergency priority**. It’s right below Adaptive / Fixed-time. Hit Play to follow the first ambulance. Pick **04:49** under the map for the fire engine. Same traffic, different signals. Hit **Emergency wait** under the map, then move across the chart to compare both plans at the same second.
 - **Map Studio → New map**. Draw a road, then cross it with another. You’ll get traffic lights. Join two segments end to end and you get a bend. Select the joint to add a light, or pick a crossing to make a roundabout.
