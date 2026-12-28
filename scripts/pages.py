@@ -26,7 +26,9 @@ def render(config):
                           license_text + '</script></head>')
     index = index.replace('/logo.svg', logo)
     js = js.replace('/logo.svg', logo).replace('</script', r'<\/script')
-    scripts = '<script>window.tvaReplays=' + config + '</script><script type="module">' + js + '</script>'
+    emergency = (ROOT / 'scripts' / 'emergency.json').read_text(encoding='ascii')
+    scripts = '<script>window.tvaEmergency=' + emergency + '</script>'
+    scripts += '<script>window.tvaReplays=' + config + '</script><script type="module">' + js + '</script>'
     return index.replace('</body>', scripts+'</body>')
 
 

@@ -21,7 +21,7 @@ function createView(host,ways,lanes,refs,net){
   let parts,flat,base,angle=net?-.24:-.56,tilt=net?1.02:.85,zoom=1,targets=new Map(),last
   let width,height,halfX,halfY,dirty=true,raf
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
-  let transition,goal=1
+  let transition,goal=1,follow=null
   if(net)base=planTexture(net)
   if(renderer){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))
@@ -71,11 +71,24 @@ function createView(host,ways,lanes,refs,net){
     perspective()
   })
   resize.observe(host)
+  // Leave some road ahead of a responder and keep the edge of the street out of view.
+  function followPoint(x,z){
+    if(net)return [x,z]
+    const limit=extent/2-38
+    return [T.MathUtils.clamp(x,-limit,limit),T.MathUtils.clamp(z,-limit,limit)]
+  }
   function change(action){
     transition?.kill()
     const current={angle,tilt,zoom,x:target.x,z:target.z}
     const end={...current}
     const wheel=action==='in'||action==='out'
+    if(!wheel)follow=action?.id??null
+    if(action?.id!=null){
+      const [x,z]=followPoint(action.x,action.z)
+      end.x=x;end.z=z
+      end.angle=renderer?-.32:0;end.tilt=renderer?.86:Math.PI/2-.0001
+      end.zoom=net?T.MathUtils.clamp(Math.max(net.halfX/(width/height),net.halfZ)/22,1,10):1.55
+    }
     if(action==='reset'||action==='intro'||action==='top'){
       Object.assign(end,{x:0,z:0,zoom:1,angle:renderer?(net?-.24:-.56):0,tilt:renderer?(net?1.02:.85):Math.PI/2-.0001})
       if(action==='top'){end.tilt=Math.PI/2-.0001;end.angle=0}
@@ -110,7 +123,7 @@ function createView(host,ways,lanes,refs,net){
   }
   change('intro')
   let pointer
-  canvas.onpointerdown=e=>{transition?.kill();goal=zoom;pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointerdown=e=>{follow=null;transition?.kill();goal=zoom;pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
   canvas.onpointermove=e=>{
     if(!pointer)return
     angle-=(e.clientX-pointer[0])*.009
@@ -129,6 +142,16 @@ function createView(host,ways,lanes,refs,net){
     if(last!==frame){
       last=frame
       targets=new Map((next?.vehicles||[]).map(v=>[v[0],v]))
+    }
+    if(follow!=null){
+      const v=frame?.vehicles.find(v=>v[0]===follow)
+      if(!v)change('reset')
+      else if(!transition?.isActive()){
+        const b=targets.get(follow)||v,f=time%1
+        const [x,z]=followPoint(v[3]+(b[3]-v[3])*f,-v[4]-(b[4]-v[4])*f)
+        target.set(x,0,z)
+        perspective()
+      }
     }
     if(renderer){
       parts.reset()
@@ -212,7 +235,7 @@ function createView(host,ways,lanes,refs,net){
   }}
 }
 
-export default function MapView({ways,lanes,frame,next,clock,expanded,expand,focus,net}){
+export default function MapView({ways,lanes,frame,next,clock,expanded,expand,focus,net,children}){
   const host=useRef(),view=useRef(),refs=useRef()
   const [plan,setPlan]=useState(false),[available,setAvailable]=useState(true)
   refs.current={frame,next,clock}
@@ -222,15 +245,16 @@ export default function MapView({ways,lanes,frame,next,clock,expanded,expand,foc
     return ()=>v.dispose()
   },[ways,lanes,net])
   useEffect(()=>{
-    if(focus){view.current?.change(focus.node?focus:focus.arm);setPlan(!available)}
+    if(focus){view.current?.change(focus.node||focus.id!=null?focus:focus.arm);setPlan(!available)}
   },[focus])
   const change=action=>view.current?.change(action)
   return <div className="map" ref={host}>
-    <canvas role="img" aria-label={net?net.map.name+' · 3D network with '+net.sites.length+' signalized junctions':ways+'-way SUMO junction with '+lanes+' lanes per direction'} />
+    <canvas role="img" aria-label={net?net.map.name+' · 3D network with '+net.sites.length+' signalized junctions':ways+'-way junction with '+lanes+' lanes per direction'} />
     {net?net.lights.map(e=><span className="roadTag customTag" key={e.id} data-light={frame?.signals[e.light]||'red'}>{e.tag}</span>):arms(ways).map(arm=>{
       const {label,light}=exitInfo(frame,arm,ways)
       return <span key={arm} className="roadTag" data-light={light}>{arm}{label && <em>→ {label}</em>}</span>
     })}
+    {children}
     <button className="mapLabel" disabled={!available} onClick={()=>{change(plan?'reset':'top');setPlan(!plan)}}>
       {plan?<Plan/>:<Box/>}{!available?'2D view':plan?'Top view':'3D view'}</button>
     <button className="expand" title={expanded?'Exit expanded view':'Expand junction'} onClick={expand}>{expanded?<Minimize2/>:<Maximize2/>}</button>

@@ -1,4 +1,16 @@
 @font-face{
+  font-family:"Inter";
+  src:url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format("woff2");
+  font-weight:100 900;
+  font-display:swap;
+}
+@font-face{
+  font-family:"Space Grotesk";
+  src:url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format("woff2");
+  font-weight:300 700;
+  font-display:swap;
+}
+@font-face{
   font-family:"JetBrains Mono";
   src:url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format("woff2");
   font-style:normal;
@@ -8,17 +20,17 @@
 :root{
   /* Channel inverses of EYE's background, foreground, muted and line. */
   --bg:#e0e0e0;
-  --fg:#2d2d2d;
-  --muted:#5d5d5d;
-  --line:#bfbfbf;
-  --bone:#f5f2e9;
-  --gold:#ba8a21;
-  --accent:#815c07;
+  --fg:#24231f;
+  --muted:#656358;
+  --line:#ccc9be;
+  --bone:#f9f7ef;
+  --gold:#c59024;
+  --accent:#906006;
   --ease:cubic-bezier(.19,1,.22,1);
-  --bar:77px;
-  --gap:clamp(20px,2.45vw,46px);
-  --panel-head:clamp(61px,7.6vh,90px);
-  font:14px/1.45 "JetBrains Mono",monospace;
+  --bar:70px;
+  --gap:clamp(20px,2vw,38px);
+  --panel-head:clamp(58px,7.3vh,78px);
+  font:14px/1.45 "Inter",sans-serif;
   font-variant-numeric:tabular-nums;
   font-variant-ligatures:none;
   color:var(--fg);
@@ -26,7 +38,7 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
-body{min-height:100dvh;background:linear-gradient(116deg,var(--bone) 12%,#f4f1e9f2 58%,#edeae0d6)}
+body{min-height:100dvh;background:linear-gradient(116deg,var(--bone) 12%,#f9f7f0f2 58%,#f2efdfde)}
 ::selection{background:#eacb83;color:#151515}
 button,select,input,dialog,pre{font:inherit;color:inherit}
 button,select,input{cursor:pointer;border-radius:4px}
@@ -35,30 +47,33 @@ button:disabled,select:disabled{opacity:.4;cursor:default}
 button:hover:not(:disabled){color:var(--accent)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 svg{flex-shrink:0}
-svg.lucide{width:16px;height:16px;stroke-width:2.25}
+svg.lucide{width:16px;height:16px;stroke-width:1.9}
 h1,h2,h3,p,pre{margin:0}
-h1,h2{font-weight:550;line-height:1.18;letter-spacing:-.055em;font-size:clamp(20px,1.65vw,28px)}
-h1 em{font-style:normal}
+h1,h2,h3,.value{font-family:"Space Grotesk",sans-serif}
+h1,h2{font-weight:620;line-height:1.14;letter-spacing:-.045em}
+h1{font-size:clamp(24px,2.18vw,42px)}
+h2{font-size:clamp(20px,1.52vw,26px)}
+h1 em{font-style:normal;color:var(--accent);font-weight:490}
 h2{display:flex;align-items:center;gap:11px}
 h2 svg.lucide{color:var(--accent);width:18px;height:18px}
 h3{font-size:15px;margin-top:17px}
 p{color:var(--muted);font-size:13px;line-height:1.65;margin-top:10px}
 small{color:var(--muted);font-size:11px;font-weight:450}
-.wrap{width:min(93.5%,1930px);margin-inline:auto}
+.wrap{width:min(94.5%,1930px);margin-inline:auto}
 .backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;user-select:none}
-.backdrop pre{position:absolute;color:black;white-space:pre;font-size:clamp(9px,.83vw,18px);line-height:1;filter:blur(1.2px);opacity:.095;mask-image:radial-gradient(ellipse,#000 12%,transparent 68%)}
+.backdrop pre{font-family:"JetBrains Mono",monospace;position:absolute;color:black;white-space:pre;font-size:clamp(9px,.83vw,18px);line-height:1;filter:blur(1.2px);opacity:.095;mask-image:radial-gradient(ellipse,#000 12%,transparent 68%)}
 .backdrop pre:first-child{top:-30em;left:-48em;transform:rotate(-16deg)}
 .backdrop pre:last-child{bottom:-46em;right:-44em;transform:rotate(26deg);opacity:.085}
 header,main{position:relative}
 header .wrap,.brand,nav,.heading,.actions,.chartHeader,.chartHeader div,footer,footer span{display:flex;align-items:center}
-header .wrap{height:var(--bar);border-bottom:2px solid var(--line);gap:24px}
+header .wrap{height:var(--bar);border-bottom:1px solid var(--line);gap:24px}
 .brand{gap:18px}
-.brand img{display:block;width:106px;height:auto;animation:reveal .8s var(--ease)}
+.brand img{display:block;width:94px;height:auto;animation:reveal .8s var(--ease)}
 @keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .brand span,.connection,.metricLabel,footer,.networkInfo,.siteCaption,.planHint,.tools small{font-size:11px;letter-spacing:.08em;font-weight:550;text-transform:uppercase;color:var(--muted)}
 .brand span{letter-spacing:.14em}
 nav{height:100%;gap:clamp(14px,2.2vw,38px);margin-inline:auto}
-nav button{height:100%;position:relative;color:var(--muted);font-size:13px}
+nav button{height:100%;position:relative;color:var(--muted);font-size:14px}
 nav button[aria-current]{color:var(--fg);font-weight:700}
 nav button:after,.metric:after{content:"";position:absolute;bottom:-2px;height:2px;left:0;right:0;transform-origin:left;transform:scaleX(0);transition:transform .5s var(--ease);background:var(--gold)}
 nav button[aria-current]:after,nav button:hover:after{transform:scaleX(1)}
@@ -69,24 +84,24 @@ nav button[aria-current] svg{color:var(--accent)}
 .help svg.lucide{width:19px;height:19px}
 .help:hover,.actions button:not(.primary):hover,.cameraTools button:hover,.tools button:hover{background:#2d2d2d0d}
 .dashboard{height:calc(100dvh - var(--bar));min-height:680px;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:2px solid var(--line)}
+.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line)}
 .metrics.seven{grid-template-columns:repeat(7,minmax(0,1fr))}
-.metric{display:block;text-align:left;position:relative;padding:21px calc(var(--gap)*.56);border-radius:0;min-width:0}
+.metric{display:block;text-align:left;position:relative;padding:16px calc(var(--gap)*.67);border-radius:0;min-width:0}
 .metric:first-child{padding-left:0}
 .metric:last-child{padding-right:0}
-.metric+.metric:before{content:"";position:absolute;left:0;top:26%;bottom:26%;width:2px;background:var(--line)}
+.metric+.metric:before{content:"";position:absolute;left:0;top:26%;bottom:26%;width:1px;background:var(--line)}
 .metricLabel,.value{display:flex;align-items:center;gap:8px}
-.metricLabel{font-size:clamp(10px,.76vw,12px);letter-spacing:.04em;line-height:1.35}
+.metricLabel{font-size:clamp(12px,.9vw,15px);letter-spacing:-.01em;line-height:1.35;text-transform:none}
 .metricLabel svg.lucide{color:var(--accent);width:15px}
-.value{font-weight:500;letter-spacing:-.07em;font-size:clamp(29px,2.55vw,52px);line-height:1.08;margin-top:9px;align-items:baseline;gap:5px}
-.value small{letter-spacing:0;line-height:1;font-size:11px}
-.history{width:34%;max-width:130px;min-width:0;height:clamp(20px,1.8vw,34px);flex:0 1 auto;align-self:end;margin-left:auto;margin-bottom:2px;fill:var(--gold)}
+.value{font-weight:580;letter-spacing:-.055em;font-size:clamp(30px,2.55vw,48px);line-height:1.06;margin-top:6px;align-items:baseline;gap:5px}
+.value small{letter-spacing:0;line-height:1;font-size:12px;font-family:Inter,sans-serif}
+.history{width:32%;max-width:110px;min-width:0;height:clamp(20px,1.8vw,34px);flex:0 1 auto;align-self:end;margin-left:auto;margin-bottom:2px;color:var(--gold)}
 .metric:hover:not(:disabled):after{transform:scaleX(.54)}
-.metric:hover .history{fill:var(--fg)}
-.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,29vw,480px);min-height:0}
+.metric:hover .history{color:var(--accent)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(338px,26.7vw,455px);min-height:0}
 .mapPanel,.plan,aside{display:flex;flex-direction:column;min-width:0;min-height:0}
 .mapPanel,.plan{padding-right:var(--gap)}
-aside{border-left:2px solid var(--line);padding:0 0 16px var(--gap);gap:18px;overflow:auto;scrollbar-width:thin;scrollbar-color:#bdb9ae transparent}
+aside{border-left:1px solid var(--line);padding:0 0 16px var(--gap);gap:18px;overflow:auto;scrollbar-width:thin;scrollbar-color:#bdb9ae transparent}
 .heading{height:var(--panel-head);justify-content:space-between;gap:12px;flex:none}
 .actions{gap:5px}
 .actions>button{height:34px;padding:0 9px;font-size:12px}
@@ -101,7 +116,7 @@ aside{border-left:2px solid var(--line);padding:0 0 16px var(--gap);gap:18px;ove
 select:hover,.inspector input:hover{border-color:var(--gold)}
 option,optgroup{background:var(--bone);color:var(--fg)}
 .speed select{border:0;padding:0 22px 0 5px;font-size:13px}
-footer{border-top:2px solid var(--line);height:54px;justify-content:space-between;gap:14px;font-size:10px}
+footer{border-top:1px solid var(--line);height:44px;justify-content:space-between;gap:14px;font-size:10px}
 footer span{gap:8px;overflow-wrap:anywhere}
 footer svg.lucide{width:15px}
 @media(max-width:1180px){
@@ -136,7 +151,7 @@ footer svg.lucide{width:15px}
   .workspace{grid-template-columns:100%}
   .dashboard{height:auto;display:block;min-height:0}
   .mapPanel,.plan{padding-right:0}
-  aside{border:0;border-top:2px solid var(--line);padding:20px 0 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;overflow:visible}
+  aside{border:0;border-top:1px solid var(--line);padding:20px 0 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;overflow:visible}
   .clock{display:none}
   .metric{padding:15px 6px}
   .metricLabel{min-height:27px;align-items:flex-start}
@@ -153,17 +168,20 @@ footer svg.lucide{width:15px}
   .brand img{width:77px}
   .brand{gap:10px}
   .brand span{display:inline;font-size:10px}
-  .clock{display:inline;font-size:11px;margin-left:auto;margin-right:9px}
+  .clock{display:none}
+  .connection{display:inline;font-size:10px;letter-spacing:.05em;margin-left:auto;margin-right:8px}
   nav{order:5;flex:1 0 100%;height:44px;justify-content:space-between;gap:6px}
   nav button{font-size:12px;gap:5px}
   nav button svg.lucide{width:14px}
   .metrics,.metrics.seven{grid-template-columns:repeat(3,minmax(0,1fr));padding-block:5px}
   .metric,.metric:first-child,.metric:last-child{padding:9px 7px;text-align:center}
+  .seven .metric:last-child{grid-column:1/-1;display:flex;justify-content:center;gap:12px;align-items:center;color:#9f3125;padding:3px}
+  .seven .metric:last-child .value{font-size:17px}
   .metric:nth-child(3n+1):before{display:none}
-  .metricLabel{font-size:clamp(9px,2.3vw,11px);min-height:0;text-transform:none;justify-content:center;white-space:nowrap}
+  .metricLabel{font-size:clamp(10px,2.7vw,12px);min-height:0;text-transform:none;justify-content:center;white-space:nowrap}
   .value{justify-content:center}
   .heading{height:auto;flex-wrap:wrap;padding:18px 0 12px;gap:11px}
-  .heading h1{font-size:21px}
+  .heading h1{font-size:26px}
   .actions{width:100%;gap:4px}
   .actions .primary{margin-left:auto}
   .actions button{font-size:12px}

@@ -42,7 +42,7 @@ body:has(.full){overflow:hidden}
 .loading>div{position:static;pointer-events:auto;padding:14px 18px;max-width:95%;overflow-wrap:anywhere}
 .loading svg{animation:spin 1s infinite linear}
 @keyframes spin{to{transform:rotate(360deg)}}
-.alert{left:14px;bottom:129px;padding:7px 10px;color:var(--accent)}
+.alert{left:14px;bottom:59px;padding:7px 10px;color:var(--accent)}
 .timeline,.eventBar,.tuneRow,.seedBox,.watch,.signal,.turnStatus,.lights,.fleetBar,.siteRow,.siteCaption,.segment,.countdown,.lamp,.switch{display:flex;align-items:center;gap:10px}
 .timeline{height:56px;gap:14px;color:var(--muted);font-size:12px}
 .timeline button{width:22px;color:var(--accent)}
@@ -52,19 +52,51 @@ body:has(.full){overflow:hidden}
 .eventBar{gap:16px;padding-bottom:14px;font-size:11px;color:var(--muted);flex-wrap:wrap}
 .eventBar button,.turnStatus strong,.watch button,.editMap,.siteRow button,.download,.loading button{font-size:12px;color:var(--accent);font-weight:650}
 .eventBar button:hover,.watch button:hover,.editMap:hover,.siteRow button:hover,.turnStatus:hover strong,.download:hover{text-decoration:underline}
-.settings,.status{display:flex;flex-direction:column;gap:13px;min-width:0;flex:none}
+.settings,.status{display:flex;flex-direction:column;gap:12px;min-width:0;flex:none}
 .settings{font-size:12px;color:var(--muted)}
-.settings h2,.inspector h2{height:var(--panel-head);margin-bottom:-13px;color:var(--fg)}
+.settings h2,.inspector h2{height:var(--panel-head);margin-bottom:-12px;color:var(--fg)}
 .layoutRow{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}
 .layoutRow label,.settings label{min-width:0}
 .layoutRow select,.customLayout select,.watch select,.chartHeader select{padding-left:0}
-.segment{gap:8px;margin-top:6px}
-.segment button{flex:1;height:33px;font-size:12px;color:var(--muted)}
+.segment{gap:8px;margin-top:0}
+.segment button{flex:1;height:35px;font-size:13px;font-weight:600;color:var(--muted)}
 .segment button:hover{background:#2d2d2d0c}
 .segment button[aria-pressed=true]{background:var(--fg);color:var(--bone)}
 .segment button[aria-pressed=true] svg{color:#eac05e}
-.switch{gap:8px;font-size:12px;color:var(--fg);justify-content:flex-start;text-align:left}
-.switch small{font-size:10px}
+.switch{min-height:23px;gap:8px;font-size:13px;color:var(--fg);justify-content:flex-start;text-align:left}
+.switch small{font-size:11px}
+.switch svg{color:var(--muted)}
+.switch:has(.lucide-siren) svg,.dispatchBar span{color:#a72b24}
+.switch:has(.lucide-siren)[aria-checked=true] span{background:#a72b24}
+.demand summary,.resetDemand,.dispatchBar,.dispatchBar span{display:flex;align-items:center;gap:8px}
+.demand summary{height:26px;list-style:none;cursor:pointer;font-size:13px;color:var(--fg);font-weight:520}
+.demand summary::-webkit-details-marker{display:none}
+.demand summary:hover,.demand summary svg:first-child,.resetDemand{color:var(--accent)}
+.demand summary small{margin-left:auto;font-size:12px}
+.demand summary svg:last-child{width:15px;margin-right:3px;transition:transform .25s}
+.demand[open] summary svg:last-child{transform:rotate(180deg)}
+.demand[open]{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.demand>label,.tuneRow,.resetDemand{display:flex;margin-top:10px}
+.demand>label{flex-direction:column}
+.resetDemand{font-size:12px}
+.modeNote{margin-top:-7px}
+.dispatchBar{gap:clamp(9px,2.3vw,30px);padding-bottom:12px;font-size:12px;font-weight:600}
+.dispatchBar button{font-size:12px;gap:6px}
+.dispatchBar strong{color:var(--accent);font-weight:650}
+.dispatchBar .active,.dispatchBar .active strong{color:#a72b24}
+.dispatchBar button:hover strong{text-decoration:underline}
+@media(max-width:1160px){
+  .dispatchBar{gap:8px;justify-content:space-between}
+  .dispatchBar button{flex-direction:column;gap:0}
+}
+@media(max-width:680px){
+  .dispatchBar{flex-wrap:wrap}
+  .dispatchBar span{flex:1 0 100%}
+  .dispatchBar button{min-height:37px}
+  .playerSlot:has(.dispatchBar){min-height:484px}
+  .map .alert{bottom:50px;font-size:11px;left:10px}
+  .switch{min-height:32px}
+}
 .switch span{display:block;flex:none;width:32px;margin-left:auto;background:#aaa99f;padding:3px;height:18px;border-radius:3px}
 .switch span:after{content:'';display:block;width:12px;height:12px;border-radius:2px;background:#fff;transition:transform .18s}
 .switch[aria-checked=true] span{background:var(--gold)}
@@ -76,7 +108,7 @@ body:has(.full){overflow:hidden}
 .seedBox{border-bottom:1px solid var(--line)}
 .seedBox input{cursor:text;width:100%;min-width:0;border:0;background:none}
 .seedBox button{padding:5px}
-.status{border-top:2px solid var(--line);padding-top:17px;font-size:12px;gap:12px}
+.status{border-top:1px solid var(--line);padding-top:17px;font-size:12px;gap:12px}
 .countdown{margin-left:auto;letter-spacing:0;font-size:13px;font-weight:600;color:var(--accent);gap:5px}
 .lights{justify-content:space-between;align-items:start;flex-wrap:wrap;gap:5px}
 .lights>div{display:flex;flex:1;min-width:28px;flex-direction:column;align-items:center;gap:4px}
@@ -85,7 +117,7 @@ body:has(.full){overflow:hidden}
 .turnStatus,.siteCaption,.watch{justify-content:space-between;font-size:12px;text-align:left}
 .turnStatus strong{white-space:nowrap}
 .turnStatus.rush,.lamp.Amber{color:var(--accent)}
-.turnStatus.emg,.emgAlert,.emgWatch,.emgJump,.emgPill{color:#a72b24}
+.turnStatus.emg,.emgAlert,.emgPill{color:#a72b24}
 .turnStatus.wave,.waveAlert,.lamp.Walk{color:#12613e}
 .fleetBar{color:var(--muted);gap:4px 12px;font-size:11px;flex-wrap:wrap}
 .fleetBar b{color:var(--fg)}
@@ -103,7 +135,7 @@ body:has(.full){overflow:hidden}
 .table{overflow-x:auto}
 table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:13px}
 td,th{padding:14px 12px;font-weight:500}
-th{color:var(--muted);font-size:12px;border-bottom:2px solid var(--line)}
+th{color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}
 td{border-bottom:1px solid var(--line)}
 td:first-child,th:first-child{text-align:left;padding-left:0}
 td:last-child,th:last-child{padding-right:0}
@@ -144,7 +176,7 @@ dialog h2{justify-content:space-between;font-size:21px}
 }
 @media(max-width:680px){
   .playerSlot{min-height:426px}
-  .status{border-top:2px solid var(--line);padding-top:17px}
+  .status{border-top:1px solid var(--line);padding-top:17px}
   .mapLabel,.expand{top:10px;height:30px;font-size:11px}
   .mapLabel{left:10px}.expand{right:10px;width:30px}
   .turns{left:10px;bottom:10px}

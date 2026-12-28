@@ -28,7 +28,7 @@ export function emergencyEvents(data, mode=0) {
     for(const v of pair[mode].vehicles||[]){
       if((v[2]==='ambulance'||v[2]==='fire') && !seen.has(v[0])){
         seen.add(v[0])
-        events.push({t, arm:v[1].charCodeAt(0)-65, kind:v[2]})
+        events.push({t, id:v[0], road:v[1], kind:v[2], x:v[3], z:-v[4]})
       }
     }
   })

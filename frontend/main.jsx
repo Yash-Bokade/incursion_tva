@@ -3,15 +3,17 @@ import {createRoot} from 'react-dom/client'
 import {Activity, MapPinned, ExternalLink, BarChart3, BriefcaseBusiness, CarFront,
   ChartNoAxesCombined, ChevronDown, Info, Clock3, Download, FastForward,
   Footprints, Fuel, GraduationCap, LayoutDashboard, Leaf, LoaderCircle, Pause,
-  Play, RadioTower, RotateCcw, Route, Settings2, ShoppingBasket, Shuffle,
-  Siren, Timer, Trees, X, Database, Waypoints} from 'lucide-react'
-import { enrichFrames, loadRun, viewSumo, saveSumo } from './replay'
+  Play, RadioTower, RotateCcw, Route, ShoppingBasket,
+  Siren, Trees, X, Database, Waypoints} from 'lucide-react'
+import Settings from "./Settings"
+import {description} from "./dispatch"
+import { browserRun, enrichFrames, loadRun, viewSumo, saveSumo } from './replay'
 import TurnDetails from './TurnDetails'
 import {emergencyEvents,exitInfo,phaseSummary,priorityEvents} from './turns'
 import MapStudio,{readMaps} from './MapStudio'
 import CustomSignals from './CustomSignals'
 import {templates} from './roads'
-import {network,simulate} from './network'
+import {network,radialNetwork,simulate} from './network'
 import {useExpansion,useMotion} from './motion'
 import Backdrop from './Backdrop'
 import MapView from './Map'
@@ -45,81 +47,7 @@ const pretty=(val,i)=>{
   return val.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits})
 }
 
-function Settings({net,layouts,choose,ways,lanes,setLanes,profile,setProfile,mix,setMix,
-  intensity,setIntensity,seed,setSeed,mode,setMode,outage,setOutage,
-  emergency,setEmergency,corridor,setCorridor}) {
-  const Icon = profiles[profile][1]
-  const offline = !!window.tvaReplays || !!net
-  return <section className="settings">
-    <h2><Settings2/> Simulation settings</h2>
-    <div className={net?'customLayout':'layoutRow'}>
-      <label>Junction
-        <span className="select"><select aria-label="Junction" value={net?'m'+layouts.indexOf(net.map):ways}
-          onChange={e=>e.target.value.startsWith('m')?choose(layouts[+e.target.value.slice(1)]):choose(null,+e.target.value)}>
-          <optgroup label="Standard · SUMO">
-            {[4,5,6,7,8].map(n=><option key={n} value={n}>{n}-way</option>)}
-          </optgroup>
-          <optgroup label="Map Studio · Browser model">
-            {layouts.map((m,i)=><option key={i} value={'m'+i}>{m.name||'Untitled map'}</option>)}
-          </optgroup>
-        </select><ChevronDown/></span>
-      </label>
-      {!net&&<label>Lanes per direction
-        <span className="select"><select value={lanes} onChange={e=>setLanes(Number(e.target.value))}>
-          {[1,2,3,4].map(n=><option key={n} value={n}>{n} {n===1?'lane':'lanes'}</option>)}
-        </select><ChevronDown/></span>
-      </label>}
-    </div>
-    <label>Traffic scenario
-      <span className="select"><Icon/><select value={profile} onChange={e=>setProfile(e.target.value)}>
-        {Object.entries(profiles).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}
-      </select><ChevronDown/></span>
-    </label>
-    {!offline && <>
-      <label>Vehicle mix
-        <span className="select"><CarFront/><select value={mix} onChange={e=>setMix(e.target.value)}>
-          {Object.entries(mixes).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-        </select><ChevronDown/></span>
-      </label>
-      <div className="tuneRow">
-        <label className="rangeField">
-          <span>Demand intensity <strong>{intensity}%</strong></span>
-          <input type="range" min="50" max="150" step="10" value={intensity}
-            onChange={e=>setIntensity(Number(e.target.value))}/>
-        </label>
-        <label className="seedField">
-          <span>Seed</span>
-          <div className="seedBox">
-            <input type="number" min="0" max="999999" value={seed}
-              onChange={e=>setSeed(Math.max(0,Math.min(999999,Number(e.target.value)||0)))}/>
-            <button type="button" title="Randomize seed" onClick={()=>setSeed(Math.floor(1+Math.random()*9999))}>
-              <Shuffle/>
-            </button>
-          </div>
-        </label>
-      </div>
-    </>}
-    <div>Signal control
-      <div className="segment">
-        <button aria-pressed={!mode} onClick={()=>setMode(0)}><Activity/> Adaptive</button>
-        <button aria-pressed={!!mode} onClick={()=>setMode(1)}><Timer/> Fixed-time</button>
-      </div>
-    </div>
-    {!offline && <>
-      <button role="switch" aria-checked={emergency} className="switch" onClick={()=>setEmergency(!emergency)}>
-        <Siren/>Emergency priority <small>Ambulance &amp; fire</small><span/>
-      </button>
-      <button role="switch" aria-checked={corridor} className="switch" onClick={()=>setCorridor(!corridor)}>
-        <Route/>Corridor green wave <small>Platoon sync</small><span/>
-      </button>
-    </>}
-    {net?<span className="networkInfo">{net.map.roads.length} segments · {net.sites.length} signalized {net.sites.length===1?'junction':'junctions'}</span>:<button role="switch" aria-checked={outage} className="switch" onClick={()=>setOutage(!outage)}>
-      <RadioTower/>Sensor outage <small>02:00–04:00</small><span/>
-    </button>}
-  </section>
-}
-
-function Phases({frame,ways,data,mode,tick,watch,showTurns,emergency,emgEvents}) {
+function Phases({frame,ways,data,mode,tick,watch,showTurns,emergency}) {
   const [size,setSize]=useState(4)
   const crossings=React.useMemo(()=>{
     const groups=[[],[],[],[],[]]
@@ -129,7 +57,6 @@ function Phases({frame,ways,data,mode,tick,watch,showTurns,emergency,emgEvents})
     return groups
   },[data,mode])
   const match=crossings[size].find(g=>g.t>tick) || crossings[size][0]
-  const nextEmg=emgEvents.find(g=>g.t>tick) || emgEvents[0]
   const cross=frame?.phase==='walk',clear=frame?.phase==='clearance'
   const moving=frame?.groups.filter(g=>g[4]>=0).reduce((n,g)=>n+g[2],0)||0
   const fleet=frame?.fleet||{}
@@ -167,9 +94,6 @@ function Phases({frame,ways,data,mode,tick,watch,showTurns,emergency,emgEvents})
       </select><ChevronDown/></span>
       <button disabled={!match} onClick={()=>watch(match)}><Play/>{match||!data?'Watch crossing':'No crossing'}</button>
     </div>
-    {emergency && <button className="emgWatch" disabled={!nextEmg} onClick={()=>watch(nextEmg, 0)}>
-      <Siren/>{nextEmg?'Watch emergency ('+nextEmg.kind+' @ '+time(nextEmg.t)+')':'No emergency in run'}
-    </button>}
   </section>
 }
 
@@ -209,23 +133,22 @@ function History({values}){
     return slice.reduce((sum,v)=>sum+v,0)/Math.max(1,slice.length)
   })
   const floor=Math.min(...bars)*.92,span=Math.max(...bars)-floor||1
+  const path=bars.map((v,i)=>[i*80/(bars.length-1),28-25*(v-floor)/span].join(',')).join(' ')
   return <svg className="history" viewBox="0 0 80 30" aria-hidden="true" preserveAspectRatio="none">
-    {bars.map((v,i)=>{
-      const h=2+27*(v-floor)/span
-      return <rect key={i} x={5*i} y={30-h} width="3.25" height={h}/>
-    })}
+    <polygon points={'0,30 '+path+' 80,30'} fill="currentColor" opacity=".13"/>
+    <polyline points={path} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
   </svg>
 }
 
 function indicators(net,emergency){
   if(!net)return emergency?allMetrics:allMetrics.slice(0,6)
-  return allMetrics.slice(0,6).map((m,i)=>i===2?['Active vehicles','veh',CarFront]:m)
+  return allMetrics.slice(0,emergency?7:6).map((m,i)=>i===2?['Active vehicles','veh',CarFront]:m)
 }
 
 function Metrics({data,mode,tick,emergency,net,inspect}){
   const activeMetrics=indicators(net,emergency)
   const frames=data?.slice(Math.max(0,tick-90),tick+1)
-  return <div className={'metrics'+(!net&&emergency?' seven':'')}>{activeMetrics.map(([label,unit,Icon],i)=>
+  return <div className={'metrics'+(emergency?' seven':'')}>{activeMetrics.map(([label,unit,Icon],i)=>
     <button className="metric" key={label} onClick={()=>inspect(i)} disabled={!data} title={'Compare '+label.toLowerCase()}>
       <div className="metricLabel"><Icon/>{label}</div>
       <div className="value">{data?pretty(data[tick][mode].metrics[i],i):'—'}<small>{unit}</small>
@@ -236,8 +159,8 @@ function Metrics({data,mode,tick,emergency,net,inspect}){
 
 function save(data,settings,net){
   if(net){
-    const rows=['scenario,second,plan,signals,avg_wait_s,avg_queue,vehicles,throughput_per_hour,est_fuel_l,co2_kg,arrived,left,through,right,'+net.lights.map(e=>'queue_'+e.tag).join(',')]
-    data.forEach((pair,t)=>pair.forEach((f,m)=>rows.push([settings.profile,t,m?'fixed':'adaptive',f.signals.join(' '),...f.metrics.slice(0,6),f.passed,...f.turns,...Object.values(f.queues)].join(','))))
+    const rows=['scenario,mix,intensity_pct,corridor,emergency,seed,second,plan,signals,avg_wait_s,avg_queue,vehicles,throughput_per_hour,est_fuel_l,co2_kg,emergency_wait_s,arrived,left,through,right,'+net.lights.map(e=>'queue_'+e.tag).join(',')]
+    data.forEach((pair,t)=>pair.forEach((f,m)=>rows.push([settings.profile,settings.mix,settings.intensity,settings.corridor,settings.emergency,settings.seed,t,m?'fixed':'adaptive',f.signals.join(' '),...f.metrics,f.passed,...f.turns,...Object.values(f.queues)].join(','))))
     return csv(rows,'tva-custom-'+settings.profile+'.csv')
   }
   const {profile,outage,ways,lanes,intensity,seed,mix,emergency,corridor}=settings
@@ -261,7 +184,7 @@ function Comparison({data,settings,net,initialMetric}){
   const max=Math.max(1,...data.flatMap(pair=>pair.map(f=>f.metrics[index]??0)))
   return <>
     <div className="heading">
-      <div><h1>Run <em>comparison</em></h1><p>{net?net.map.name+" · "+profiles[profile][0]+" · Browser model":<>{profiles[profile][0]} · {mixes[mix]} · {intensity}% demand · {ways}-way · {lanes} {lanes===1?'lane':'lanes'}/dir · Seed {seed}{corridor?' · Corridor wave':''}{emergency?' · Emergency priority':''}{outage?' · Sensor outage 02:00–04:00':''}</>}</p></div>
+      <div><h1>Run <em>comparison</em></h1><p>{<>{net||browserRun(settings)?'Browser model · ':'SUMO · '}{profiles[profile][0]} · {mixes[mix]} · {intensity}% demand · {net?net.map.name:ways+'-way · '+lanes+' lanes/dir'} · Seed {seed}{corridor?' · Corridor wave':''}{emergency?' · Emergency priority':''}{outage?' · Sensor outage 02:00–04:00':''}</>}</p></div>
       <button className="primary" onClick={()=>save(data,settings,net)}><Download/>Export CSV</button>
     </div>
     <section className="table">
@@ -298,12 +221,12 @@ function Help({close}){
   useEffect(()=>{dialog.current.showModal()},[])
   return <dialog ref={dialog} onClose={close}>
     <h2>About Junction Lab <button onClick={close} aria-label="Close"><X/></button></h2>
-    <p>Pick 4–8 roads and 1–4 lanes per direction. Live SUMO runs also support vehicle mix, demand, emergency vehicles and coordinated signals. Roads are lettered clockwise from north. SUMO models non-lane-based mixed Indian traffic (two-wheelers, auto-rickshaws, cars, buses, and optional ambulances/fire trucks) using the sublane model.</p>
+    <p>Pick 4–8 roads and 1–4 lanes per direction. Turn on Emergency priority under Simulation settings. Choose a time below the map to follow a responder. Switch to Fixed-time to see the same dispatches without priority. Roads are lettered clockwise from north. SUMO models non-lane-based mixed Indian traffic (two-wheelers, auto-rickshaws, cars, buses, and optional ambulances/fire trucks) using the sublane model.</p>
     <h3>Map Studio</h3>
     <p>Start from a layout or a blank map. Use Draw road to connect two points. In Select mode, click a road to change lanes or add a bend. Click a crossing to change the junction type. Save keeps a named copy in your browser. Export JSON for a portable copy. Choose Run in 3D to simulate the map here. Two roads make a continuous bend unless you add a light. Three or more arms get signals by default. Only explicit roundabouts use a circular route.</p>
-    <p>Custom maps use a browser traffic model. Each junction admits one approach at a time, with a two-second amber and at least two seconds of all-red. Adaptive timing skips empty approaches and adjusts to queues. Fixed greens last 19 seconds after startup. Vehicle wait counts stopped time per admitted vehicle. Throughput counts completed trips. Standard layouts use SUMO and include walking groups.</p>
+    <p>Custom maps and settings without a matching recording use the browser model. It serves one approach per junction at a time, with amber and all-red clearance. Use the live backend for SUMO with any standard junction settings. Adaptive timing skips empty approaches and adjusts to queues. Fixed greens last 19 seconds after startup. Vehicle wait counts stopped time per admitted vehicle. Throughput counts completed trips. Standard layouts include walking groups.</p>
     <h3>Explore a run</h3>
-    <p>Each scenario runs twice with the same arrivals. Playback begins at 01:55. Drag to orbit, scroll to zoom or select 3D view for an overhead plan. Use Watch crossing or Watch emergency to zoom to the next event.</p>
+    <p>Each scenario runs twice with the same arrivals. Standard playback begins at 01:55. Emergency priority opens at the first dispatch. Drag to orbit, scroll to zoom or select 3D view for an overhead plan. Use Watch crossing for a close-up of a walking group.</p>
     <p>The adaptive controller checks vehicle order in each lane and scores compatible movements by the number and size of vehicles that can get through, their waiting time, and position. Emergency vehicles trigger rapid safe preemption after a 6 s minimum green and full amber/all-red clearance. Corridor green wave synchronizes arterial approaches with upstream 60 s signal platoons.</p>
     <p>Only a queue above 10 vehicles and at least 1.75 times the second-largest queue can take normal priority. Amber, all-red, occupied junctions and pedestrian clearance always come first.</p>
     <p>The outage removes the north sensor for two minutes (02:00–04:00). Adaptive control switches to preset timings at the next phase decision until sensor data recovers.</p>
@@ -312,7 +235,10 @@ function Help({close}){
   </dialog>
 }
 
+// A shared emergency link opens at the first visible dispatch, paused for inspection.
+const emergencyDemo=new URLSearchParams(location.search).get('emergency')==='1'
 function App(){
+  const preview=useRef(emergencyDemo)
   const [route,setRoute]=useState(location.hash)
   const [metric,setMetric]=useState(0)
   const studio=route==='#maps'
@@ -347,21 +273,36 @@ function App(){
   const [profile,setProfile]=useState('office'), [mix,setMix]=useState('balanced')
   const [intensity,setIntensity]=useState(100), [seed,setSeed]=useState(27)
   const [mode,setMode]=useState(0)
-  const [outage,setOutage]=useState(false), [emergency,setEmergency]=useState(false), [corridor,setCorridor]=useState(false)
+  const [outage,setOutage]=useState(false), [emergency,setEmergency]=useState(emergencyDemo), [corridor,setCorridor]=useState(false)
   const compare=route==='#comparison'
-  const [playing,setPlaying]=useState(true), [speed,setSpeed]=useState(1)
+  const [playing,setPlaying]=useState(!emergencyDemo), [speed,setSpeed]=useState(1)
   const [tick,setTick]=useState(115), clock=useRef(115)
   const [data,setData]=useState(null), [error,setError]=useState(''), [retry,setRetry]=useState(0)
   const [help,setHelp]=useState(false), [expanded,setExpanded]=useState(false)
-  const runSettings={profile,outage,ways,lanes,intensity,seed,mix,emergency,corridor}
+  const runSettings={profile,outage:!net&&outage,ways,lanes,intensity,seed,mix,emergency,corridor}
+  const modeled=!!net||browserRun(runSettings)
+  const engine=modeled?'Browser model':window.tvaReplays?'SUMO replay':'Live SUMO'
   const slot=useExpansion(expanded)
+  function toggleEmergency(enabled){
+    preview.current=enabled
+    if(enabled)setSpeed(1)
+    setEmergency(enabled)
+  }
   function seek(t){clock.current=t;setTick(t)}
   useEffect(()=>{
     if(studio)return
     const controller=new AbortController()
     setError('');setData(null);setFocus(null);seek(115)
-    const start=setTimeout(()=>Promise.resolve().then(()=>net?enrichFrames(simulate(net,profile)):loadRun(runSettings,controller.signal))
-      .then(frames=>{if(!controller.signal.aborted)setData(frames)})
+    const start=setTimeout(()=>Promise.resolve().then(()=>modeled?enrichFrames(simulate(net||radialNetwork(ways,lanes),profile,runSettings)):loadRun(runSettings,controller.signal))
+      .then(frames=>{
+        if(controller.signal.aborted)return
+        setData(frames)
+        if(preview.current){
+          preview.current=false
+          const first=emergencyEvents(frames,mode)[0]
+          if(first){seek(first.t);setFocus(first)}
+        }
+      })
       .catch(e=>{if(e.name!=='AbortError' && !controller.signal.aborted)setError(e.message||'SUMO run failed.')}),200)
     return ()=>{clearTimeout(start);controller.abort()}
   },[profile,outage,retry,ways,lanes,intensity,seed,mix,emergency,corridor,studio,net])
@@ -396,7 +337,7 @@ function App(){
         <button aria-current={compare?'page':undefined} disabled={!studio&&!data} onClick={()=>{setMetric(0);location.hash='comparison'}}><BarChart3/>Comparison</button>
         <button aria-current={studio?'page':undefined} onClick={()=>location.hash='maps'}><MapPinned/>Map Studio</button>
       </nav>
-      {studio?<span className="connection">Local draft</span>:<span className={'connection '+(data?'ready':'')}>{net?'Browser model':data?(window.tvaReplays?'SUMO replay':'SUMO ready'):error?'Unavailable':window.tvaRanges?'Loading replay':'Computing runs'}</span>}
+      {studio?<span className="connection">Local draft</span>:<span className={'connection '+(data?'ready':'')}>{data?engine:error?'Unavailable':modeled?'Simulating':window.tvaRanges?'Loading replay':'Computing runs'}</span>}
       <Clock/>
       <button title="About the simulation" className="help" onClick={()=>setHelp(true)}><Info/></button>
     </div></header>
@@ -408,7 +349,7 @@ function App(){
         <div className="heading">
           <h1>Junction <em>simulation</em></h1>
           <div className="actions">
-            {net?<button className="sumoBtn" onClick={()=>location.hash='maps'}><MapPinned/>Map Studio</button>:<button className="sumoBtn" disabled={!data} onClick={()=>setViewer(true)}><ExternalLink/>View in SUMO</button>}
+            {net?<button className="sumoBtn" onClick={()=>location.hash='maps'}><MapPinned/>Map Studio</button>:!modeled&&<button className="sumoBtn" disabled={!data} onClick={()=>setViewer(true)}><ExternalLink/>View in SUMO</button>}
             <button title="Reset to start" disabled={!data} onClick={()=>{seek(0);setPlaying(false)}}><RotateCcw/></button>
             <span className="select speed"><select aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}>
               {[.5,1,2,5,10].map(n=><option key={n} value={n}>{n}×</option>)}</select><ChevronDown/></span>
@@ -418,13 +359,14 @@ function App(){
           </div>
         </div>
           <div className="playerSlot" ref={slot}><section className="player">
-            <MapView {...{net,ways,lanes,frame,clock,expanded,focus}} next={data?.[tick+1]?.[mode]} expand={()=>setExpanded(!expanded)}/>
-            {frame?.decision?.emergency && <div className="alert emgAlert"><Siren/>Emergency preemption · Road {frame.decision.emergency}</div>}
+            <MapView {...{net,ways,lanes,frame,clock,expanded,focus}} next={data?.[tick+1]?.[mode]} expand={()=>setExpanded(!expanded)}>
+            {frame?.decision?.emergency && <div className="alert emgAlert"><Siren/>Emergency priority · Road {frame.decision.emergency}</div>}
             {!frame?.decision?.emergency && frame?.decision?.corridor && <div className="alert waveAlert"><Route/>Corridor green wave active</div>}
-            {frame?.fallback && <div className="alert">Sensor fallback · Fixed timing</div>}
+            {frame?.fallback && !frame?.decision?.emergency && <div className="alert">Sensor fallback · Fixed timing</div>}
+            </MapView>
             {!data && <div className="loading"><div>{error?
               <>{error} <button onClick={()=>setRetry(retry+1)}>Retry</button></>:
-              <><LoaderCircle/>{net?'Building the network…':window.tvaRanges?'Loading SUMO replay…':'Simulating both signal plans…'}</>}</div></div>}
+              <><LoaderCircle/>{modeled?'Building the network…':window.tvaRanges?'Loading SUMO replay…':'Simulating both signal plans…'}</>}</div></div>}
             <div className="timeline">
               <button onClick={()=>{if(tick===600)seek(0);setPlaying(!playing)}} disabled={!data} title={playing?'Pause playback':'Play simulation'}>
                 {playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>}</button>
@@ -433,26 +375,33 @@ function App(){
                 style={{'--seek':(data?tick/6:0)+'%'}} onChange={e=>{seek(Number(e.target.value));setPlaying(false)}}/>
               10:00
             </div>
-            {!net && data && (events.length>0 || outage || emgEvents.length>0) && <div className="eventBar">
+            {emergency&&data&&<div className="dispatchBar">
+              <span><Siren/>{emgEvents.length?'Watch emergency':'No dispatches'}</span>
+              {emgEvents.map(ev=><button key={ev.id} title={'Follow '+description(ev.kind)+(ev.road?' on road '+ev.road:'')}
+                className={frame.vehicles.some(v=>v[0]===ev.id)?'active':''}
+                onClick={()=>{seek(ev.t);setSpeed(1);setPlaying(true);setFocus({...ev})}}>
+                <strong>{time(ev.t)}</strong>{description(ev.kind)}
+              </button>)}
+            </div>}
+            {!net && data && ((!emergency&&!mode&&events.length>0) || outage) && <div className="eventBar">
               <span>Jump to</span>
-              {events.length>0 && <button onClick={()=>{seek(nextJump);setPlaying(true)}}><FastForward/>Priority jump · {time(nextJump)}</button>}
-              {emgEvents.length>0 && <button className="emgJump" onClick={()=>{const ev=emgEvents.find(g=>g.t>tick)||emgEvents[0];seek(ev.t+1);setSpeed(1);setPlaying(true);setFocus({...ev})}}><Siren/>Emergency · {time((emgEvents.find(g=>g.t>tick)||emgEvents[0]).t)}</button>}
+              {!emergency&&!mode&&events.length>0 && <button onClick={()=>{seek(nextJump);setPlaying(true)}}><FastForward/>Priority jump · {time(nextJump)}</button>}
               {outage && <button onClick={()=>{seek(120);setPlaying(true)}}><RadioTower/>Outage · 02:00</button>}
             </div>}
           </section></div>
         </section>
           <aside>
-            <Settings {...{net,layouts,choose,ways,lanes,setLanes,profile,setProfile,mix,setMix,intensity,setIntensity,seed,setSeed,mode,setMode,outage,setOutage,emergency,setEmergency,corridor,setCorridor}}/>
-            {net?<CustomSignals net={net} frame={frame} focus={setFocus}/>:<Phases {...{frame,ways,data,mode,tick,emergency,emgEvents}} showTurns={()=>setDetails(true)} watch={(event,offset=2)=>{
+            <Settings {...{profiles,mixes,net,layouts,choose,ways,lanes,setLanes,profile,setProfile,mix,setMix,intensity,setIntensity,seed,setSeed,mode,setMode,outage,setOutage,emergency,setEmergency:toggleEmergency,corridor,setCorridor}}/>
+            {net?<CustomSignals net={net} frame={frame} focus={setFocus}/>:<Phases {...{frame,ways,data,mode,tick,emergency}} showTurns={()=>setDetails(true)} watch={(event,offset=2)=>{
               seek(event.t+offset);setSpeed(1);setPlaying(true);setFocus({...event})
               if(window.innerWidth<880)document.querySelector('.player')?.scrollIntoView({block:'center'})
             }}/>}
           </aside>
         </div>
         <footer>
-          <span><Database/>{net?'Browser model':window.tvaReplays?'SUMO replay':'SUMO'} · {net?net.map.name:ways+'-way / '+lanes+' lanes per direction'}</span>
+          <span><Database/>{engine} · {net?net.map.name:ways+'-way / '+lanes+' lanes per direction'}</span>
           <span><Waypoints/>Left-hand traffic</span>
-          <span>{profiles[profile][0]} / {mode?'Fixed-time':'Adaptive'}{!net&&corridor?' · Green wave':''}</span>
+          <span>{profiles[profile][0]} / {mode?'Fixed-time':'Adaptive'}{corridor?' · Green wave':''}</span>
         </footer>
       </>}
     </main>}

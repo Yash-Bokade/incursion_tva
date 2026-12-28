@@ -1,5 +1,6 @@
 // Exact geometry for both rendering and the browser traffic model.
 // Distances in metres. Positive z points south, as in the map editor.
+import {dispatchTrips, lengths, responder, vehicleClass, walkingRequests} from './dispatch.js'
 import {junction} from './roads.js'
 
 const tau=2*Math.PI
@@ -95,8 +96,34 @@ function connector(e,lane,next,outLane){
 function random(seed){
   return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 }
-function arrivals(net,profile){
-  const rand=random(27),sources=[]
+// Use the standard street renderer for advanced settings without a cached SUMO run.
+export function radialNetwork(ways,lanes){
+  const map={nodes:[[0,0]],roads:[]}
+  const stop=lanes*laneWidth/Math.tan(Math.PI/ways)+4
+  for(let i=0;i<ways;i++){
+    const a=tau*i/ways
+    map.nodes.push([200*Math.sin(a),-200*Math.cos(a)])
+    map.roads.push([0,i+1,lanes])
+  }
+  const net=network(map)
+  net.radial=true
+  net.clearance=Math.max(14,lanes*7)
+  const center=net.nodes[0]
+  const [ox,oz]=center.p
+  for(const n of net.nodes){n.p[0]-=ox;n.p[1]-=oz}
+  center.arms.sort((a,b)=>a.a.i-b.a.i)
+  net.lights=center.arms
+  center.arms.forEach((e,i)=>{
+    e.light=i;e.tag=String.fromCharCode(65+i);e.end=stop
+    e.length=e.len-stop
+    const reverse=center.edges.find(x=>x.b===e.a)
+    reverse.start=stop;reverse.length=e.length
+  })
+  return net
+}
+
+function arrivals(net,profile,{seed=27,intensity=100,mix='balanced',emergency,corridor}){
+  const rand=random(seed),sources=[]
   // Handle disconnected drawings independently. A closed loop needs an internal source.
   const seen=new Set()
   for(const node of net.nodes){
@@ -111,11 +138,14 @@ function arrivals(net,profile){
     const ends=group.filter(n=>n.edges.length===1)
     sources.push(...(ends.length?ends.flatMap(n=>n.edges):group[0].edges))
   }
+  if(net.radial)sources.sort((a,b)=>a.light-b.light)
   const trips=[],rate={office:.105,school:.09,market:.13,weekend:.05}[profile]
   for(let t=0;t<600;t++){
     sources.forEach((start,k)=>{
       const weight=profile==='office'&&k===0?1.85:profile==='school'&&t<180?1.6:1
-      if(rand()>rate*weight*Math.min(1,10/sources.length))return
+      const arterial=k===0||k===(sources.length%2?1:sources.length/2)
+      const wave=corridor&&arterial?(t%60<24?1.65:.56):1
+      if(rand()>rate*weight*wave*(intensity/100)*Math.min(1,10/sources.length))return
       const path=[start],visited=new Set([start.a])
       for(let j=0;j<32;j++){
         const e=path.at(-1)
@@ -131,70 +161,147 @@ function arrivals(net,profile){
         const cross=to?e.dx*to.dz-e.dz*to.dx:0
         return Math.abs(cross)<.3?Math.floor(rand()*e.lanes):cross<0?e.lanes-1:0
       })
-      const kind=rand()<.21?'auto':rand()<.28?'motorcycle':'car'
+      const kind=vehicleClass(mix,rand()*100)
       trips.push({id:trips.length+1,t,path,lanes,kind})
     })
+  }
+  if(emergency){
+    trips.push(...dispatchTrips(sources))
+    trips.sort((a,b)=>a.t-b.t||a.id-b.id)
   }
   return trips
 }
 
-function run(net,trips,fixed){
-  const states=net.sites.map((n,i)=>({index:i%n.arms.length,until:10+i%5,phase:'green',jump:false}))
+function run(net,trips,fixed,options,walkers){
+  const states=net.sites.map((n,i)=>({index:i%n.arms.length,until:10+i%5,phase:'green',started:0,jump:false}))
   const queues=net.edges.map(()=>0)
   const lanes=net.edges.map(e=>Array.from({length:e.lanes},()=>[]))
   const frames=[],turns=[0,0,0],routes=new Map(),inside=new Map()
   let next=0,passed=0,wait=0,queueSum=0,admitted=0
-  const cars=[]
+  const cars=[],pending=[]
+  let emgWait=0,emgCount=0,walkDelay=0,walkCount=0,sinceWalk=0
+  let groups=[],waiting=0
+  const fault=t=>!fixed&&options.outage&&t>=120&&t<240
   function light(e){
     if(e.light==null)return 'free'
     const s=states[e.b.site]
-    return e.b.arms[s.index]===e?s.phase:'red'
+    return (s.phase==='green'||s.phase==='amber')&&e.b.arms[s.index]===e?s.phase:'red'
   }
   function switchPhase(n,t){
     const s=states[n.site],arms=n.arms
+    const preset=fixed||fault(t)
+    const response=!preset&&cars.find(c=>responder(c.trip.kind)&&!c.arc&&c.e.b===n&&c.trip.path[c.i+1])
+    const urgent=response?arms.indexOf(response.e):-1
+    const clearance=net.radial||options.emergency?3:2
+    if(s.phase==='green'){
+      if(urgent===s.index){
+        s.emergency=arms[urgent].tag
+        // A short extension lets a responder already on green clear the stop line.
+        s.until=Math.max(s.until,Math.min(s.started+42,t+3))
+      }
+      const interrupt=urgent>=0&&urgent!==s.index&&t-s.started>=6
+      if(!interrupt&&t<s.until)return
+      s.phase='amber';s.until=t+clearance;s.emergency=null;s.wave=false
+      return
+    }
     if(t<s.until)return
-    if(s.phase==='green'){s.phase='amber';s.until=t+2;return}
-    if(s.phase==='amber'){s.phase='red';s.until=t+2;return}
+    if(s.phase==='amber'){s.phase='red';s.until=t+clearance;return}
+    if(s.phase==='walk'){s.phase='clearance';s.until=t+net.clearance;return}
     if(inside.has(n)){s.until=t+1;return}
+    // A dispatch cannot interrupt a walk or its clearance interval.
+    if(net.radial&&s.phase==='red'&&waiting&&
+      (t-groups[0][0]>=75||(urgent<0&&(sinceWalk>=3||waiting>=10)))){
+      s.phase='walk';s.until=t+5;sinceWalk=0
+      return
+    }
     const demand=arms.map(e=>queues[e.id])
     const order=demand.map((_,i)=>i).sort((a,b)=>demand[b]-demand[a])
     const lead=order[0],regular=s.resume??((s.index+1)%arms.length)
-    s.jump=!fixed&&!s.jump&&lead!==s.index&&lead!==regular&&demand[lead]>10&&demand[lead]>=1.75*demand[order[1]]
-    s.index=s.jump?lead:regular
-    s.resume=s.jump?regular:null
-    if(!fixed&&!s.jump&&demand.some(Boolean)){
+    s.scheduled=arms[regular].tag
+    s.jump=!preset&&urgent<0&&!s.jump&&lead!==s.index&&lead!==regular&&demand[lead]>10&&demand[lead]>=1.75*demand[order[1]]
+    s.index=urgent>=0?urgent:s.jump?lead:regular
+    s.resume=s.index!==regular?regular:null
+    if(!preset&&urgent<0&&!s.jump&&demand.some(Boolean)){
       while(!demand[s.index])s.index=(s.index+1)%arms.length
     }
-    s.phase='green'
-    s.until=t+(fixed?19:Math.min(28,8+2*demand[s.index]))
+    s.emergency=urgent>=0?arms[urgent].tag:null
+    s.wave=!!options.corridor&&!preset&&t%60<28&&(s.index===0||s.index===(arms.length%2?1:arms.length/2))
+    s.phase='green';s.started=t;sinceWalk++
+    const green=Math.min(28,8+2*demand[s.index])
+    s.until=t+(preset?19:urgent>=0?Math.min(42,green+8):green+(s.wave?6:0))
   }
-  const clear=(e,lane)=>{
+  const clear=(e,lane,approach)=>{
     const tail=lanes[e.id][lane].at(-1)
-    return !tail||tail.s>=6
+    if(tail&&tail.s<lengths[tail.trip.kind]+1.5)return false
+    for(const c of inside.get(e.a)||[]){
+      if(c.trip.path[c.i+1]!==e||c.trip.lanes[c.i+1]!==lane)continue
+      // A following vehicle can use the same path once the leader has made room.
+      if(!approach||approach.e!==c.e||approach.lane!==c.lane||c.s<lengths[c.trip.kind]+1.5)return false
+    }
+    return true
   }
   for(let step=0;step<=1200;step++){
     const t=step/2
     queues.fill(0)
     for(const c of cars)if(!c.arc&&c.speed<.5)queues[c.e.id]++
     if(Number.isInteger(t)){
+      if(walkers.has(t)){
+        const request=walkers.get(t)
+        groups.push([...request]);walkCount+=request[2];waiting+=request[2]
+      }
       for(const n of net.sites)switchPhase(n,t)
-      while(next<trips.length&&trips[next].t<=t){
-        const trip=trips[next++],e=trip.path[0],lane=trip.lanes[0]
-        if(!clear(e,lane)||cars.length>=240)continue
+      if(net.radial){
+        if(states[0].phase==='walk'){
+          for(const g of groups)if(g[4]<0)g[4]=t
+          waiting=0
+        }
+        groups=groups.filter(g=>g[4]<0||t-g[4]<net.clearance)
+        walkDelay+=waiting
+      }
+      while(next<trips.length&&trips[next].t<=t)pending.push(trips[next++])
+      // Reserve the next available space for delayed dispatches, even at peak demand.
+      for(let i=0;i<pending.length;){
+        const trip=pending[i],e=trip.path[0]
+        const priority=responder(trip.kind)
+        let lane=trip.lanes[0]
+        // Use the shortest available lane without changing the shared trip plan.
+        if(priority){
+          lane=lanes[e.id].reduce((best,line,k)=>
+            clear(e,k)&&(!clear(e,best)||line.length<lanes[e.id][best].length)?k:best,0)
+        }
+        if(cars.length>=(priority?243:240)||!clear(e,lane)){
+          if(priority){i++;continue}
+          pending.splice(i,1);continue
+        }
+        pending.splice(i,1)
         const car={trip,i:0,e,lane,s:0,speed:5}
         cars.push(car);lanes[e.id][lane].push(car);admitted++
+        if(priority)emgCount++
       }
       const vehicles=cars.map(c=>{
         const [x,z,angle]=c.arc?c.arc.pose(c.s):[...c.e.at(c.s,c.lane),c.e.angle]
-        return [c.trip.id,'',c.trip.kind,x,-z,angle*180/Math.PI]
+        return [c.trip.id,c.trip.path[0].tag||'',c.trip.kind,x,-z,angle*180/Math.PI]
       })
       const queued=queues.reduce((a,b)=>a+b,0)
       queueSum+=queued
       const signals=net.lights.map(light)
-      frames.push({vehicles,signals,stopped:queued,turns:[...turns],passed,phase:'network',routes:[],
-        groups:[],queues:Object.fromEntries(net.lights.map(e=>[e.tag,queues[e.id]])),
-        sites:states.map(s=>({phase:s.phase,left:s.until-t,index:s.index,jump:s.jump})),
-        metrics:[wait/Math.max(1,admitted),queueSum/(t+1),cars.length,passed*3600/Math.max(1,t)]})
+      const counts=Object.fromEntries(net.lights.map(e=>[e.tag,queues[e.id]]))
+      const active=states.find(s=>s.emergency)
+      const frame={vehicles,signals,stopped:queued,turns:[...turns],passed,phase:'network',routes:[],
+        groups:[],queues:counts,emergencyWait:emgWait/Math.max(1,emgCount),fallback:fault(t),
+        sites:states.map(s=>({phase:s.phase,left:s.until-t,index:s.index,jump:s.jump,emergency:s.emergency})),
+        decision:active?{emergency:active.emergency}:null,
+        metrics:[wait/Math.max(1,admitted),queueSum/(t+1),cars.length,passed*3600/Math.max(1,t)]}
+      if(net.radial){
+        const s=states[0],axis=net.lights[s.index].tag
+        const open=s.phase==='green'||s.phase==='amber'
+        Object.assign(frame,{phase:s.phase==='red'?'all-red':s.phase,axis,left:s.until-t,
+          routes:open?net.lights.filter(e=>e.tag!==axis).map(e=>axis+e.tag):[],
+          signals:signals.map(color=>color[0]).join(''),pedestrians:waiting,groups:groups.map(g=>[...g]),
+          decision:open?{emergency:s.emergency,corridor:s.wave,jump:s.jump,scheduled:s.scheduled,queues:counts}:null})
+        frame.metrics[2]=walkDelay/Math.max(1,walkCount)
+      }
+      frames.push(frame)
     }
     // Each crossing is reserved until the vehicle clears it. Do not enter a blocked exit.
     for(let k=cars.length-1;k>=0;k--){
@@ -216,7 +323,7 @@ function run(net,trips,fixed){
         continue
       }
       const line=lanes[e.id][lane],leader=line[line.indexOf(c)-1]
-      let go=!dest||((light(e)==='green'||e.light==null)&&clear(dest,out))
+      let go=!dest||((light(e)==='green'||e.light==null)&&clear(dest,out,c))
       let arc
       if(!leader&&dest&&go&&e.length-c.s<=6){
         const key=[e.id,lane,dest.id,out].join('.')
@@ -229,10 +336,10 @@ function run(net,trips,fixed){
           }
         }
       }
-      const room=Math.max(0,leader?leader.s-c.s-5.8:go?Infinity:e.length-c.s)
+      const room=Math.max(0,leader?leader.s-c.s-lengths[leader.trip.kind]-1.5:go?Infinity:e.length-c.s)
       c.speed=Math.min(10,c.speed+1.5,room*2,Math.sqrt(6*room))
       c.s+=c.speed*.5
-      if(c.speed<.5)wait+=.5
+      if(c.speed<.5){wait+=.5;if(responder(trip.kind))emgWait+=.5}
       if(leader||!go||c.s<e.length-.001)continue
       line.shift()
       if(!dest){cars.splice(k,1);passed++;continue}
@@ -244,8 +351,9 @@ function run(net,trips,fixed){
   return frames
 }
 
-export function simulate(net,profile){
-  const trips=arrivals(net,profile)
-  const a=run(net,trips,false),b=run(net,trips,true)
+export function simulate(net,profile,options={}){
+  const trips=arrivals(net,profile,options)
+  const walkers=net.radial?walkingRequests(net.lights.length,profile,random((options.seed??27)+7001)):new Map()
+  const a=run(net,trips,false,options,walkers),b=run(net,trips,true,options,walkers)
   return a.map((frame,i)=>[frame,b[i]])
 }

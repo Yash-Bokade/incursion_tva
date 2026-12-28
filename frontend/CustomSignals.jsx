@@ -25,7 +25,7 @@ export default function CustomSignals({net,frame,focus}){
       </div>)}
     </div>
     <div className="siteCaption">{site?.phase==='red'?'All red · clearing intersection':
-      site?node.arms[site.index].tag+' · '+site.phase+(site.jump?' · priority':''):'Preparing signals'}
+      site?node.arms[site.index].tag+' · '+site.phase+(site.emergency?' · Emergency priority':site.jump?' · priority':''):'Preparing signals'}
       <small>Vehicles waiting</small>
     </div></>:<p>Free flow. Select a bend or crossing in Map Studio and choose Traffic lights to add a signal.</p>}
     <button className="editMap" onClick={()=>location.hash='maps'}><MapPinned/>Edit in Map Studio</button>

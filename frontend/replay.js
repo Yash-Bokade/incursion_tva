@@ -1,4 +1,16 @@
 const key=({profile,outage,ways,lanes})=>[profile,Number(outage),ways,lanes].join('-')
+// A replay is valid only when every demand parameter matches its recording.
+export function browserRun(settings){
+  if(!window.tvaReplays)return false
+  const {mix,intensity,seed,corridor,emergency}=settings
+  // A directly opened Pages entry cannot fetch byte ranges from a sibling file.
+  if(location.protocol==='file:'&&window.tvaRanges&&!emergency)return true
+  return mix!=='balanced'||intensity!==100||seed!==27||corridor||
+    (emergency&&(!window.tvaEmergency||key(settings)!=='office-0-4-3'))
+}
+function recording(settings){
+  return settings.emergency?window.tvaEmergency:window.tvaReplays[key(settings)]
+}
 const blob=(packed,type)=>new Blob([Uint8Array.from(atob(packed), c => c.charCodeAt(0))],{type})
 
 const EMISSION_RATE={motorcycle:[.14,.38,.32,.88],auto:[.24,.62,.56,1.45],car:[.35,1.15,.82,2.68],bus:[.95,3.4,2.5,8.9],ambulance:[.45,1.45,1.08,3.48],fire:[1.05,3.6,2.75,9.45]}
@@ -28,7 +40,7 @@ export function enrichFrames(frames){
           fuelMl+=n*(im*stoppedRatio+mm*(1-stoppedRatio))
           co2G+=n*(ig*stoppedRatio+mg*(1-stoppedRatio))
         }
-        current.metrics=[...current.metrics, Number((fuelMl/1000).toFixed(2)), Number((co2G/1000).toFixed(2)), 0]
+        current.metrics=[...current.metrics, Number((fuelMl/1000).toFixed(2)), Number((co2G/1000).toFixed(2)), current.emergencyWait??0]
       }
     }
   }
@@ -43,7 +55,7 @@ export async function loadRun(settings,signal){
 async function readFrames(settings, signal) {
   if (window.tvaReplays) {
     const id=key(settings)
-    if(window.tvaRanges&&!window.tvaReplays[id]){
+    if(window.tvaRanges&&!recording(settings)){
       // The existing offline demo is also our static archive on GitHub Pages.
       const [first,last]=window.tvaRanges[id]
       const response=await fetch('./TVA%20Demo.html',{
@@ -58,7 +70,7 @@ async function readFrames(settings, signal) {
         window.tvaReplays=JSON.parse(html.slice(start,html.indexOf('</script>',start)))
       }else throw Error('Missing static replay')
     }
-    const entry=window.tvaReplays[id]
+    const entry=recording(settings)
     if(!entry) throw Error('Scenario not bundled offline')
     const stream=blob(entry[0],'application/gzip').stream()
     return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).json()
@@ -74,9 +86,9 @@ async function readFrames(settings, signal) {
 }
 export function saveSumo(settings,mode){
   const a=document.createElement('a')
-  a.href=window.tvaReplays?URL.createObjectURL(blob(window.tvaReplays[key(settings)][mode+1],'application/zip')):
+  a.href=window.tvaReplays?URL.createObjectURL(blob(recording(settings)[mode+1],'application/zip')):
     '/api/sumo.zip?'+new URLSearchParams({...settings,mode})
-  a.download='TVA-'+key(settings)+'-'+(mode?'fixed':'adaptive')+'.zip'
+  a.download='TVA-'+key(settings)+(settings.emergency?'-emergency':'')+'-'+(mode?'fixed':'adaptive')+'.zip'
   a.click()
   if(window.tvaReplays)setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
