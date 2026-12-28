@@ -1,5 +1,6 @@
 @import './player.css';
 @import './reports.css';
+@import './controls.css';
 
 .dashboard{
   height:calc(100dvh - var(--bar));min-height:575px;display:grid;
@@ -9,16 +10,16 @@
 .dashboard aside{
   grid-area:rail;position:relative;background:var(--rail);border-right:1px solid var(--line);
   padding:0 var(--pad) 22px;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#3d4851 transparent;
-  --space:clamp(14px,2.25vh,30px);--row:clamp(33px,4.4vh,49px)
+  --space:clamp(12px,1.85vh,27px);--row:clamp(32px,4.05vh,46px)
 }
 @media(min-width:901px){
   .dashboard.collapsed{grid-template-columns:0 minmax(0,1fr)}
   .collapsed aside{display:none}
 }
-.collapse{position:absolute;top:calc(var(--space) - 5px);right:calc(var(--pad) - 4px);width:26px;height:26px;color:var(--muted);z-index:2}
+.collapse{position:absolute;top:calc(var(--space) - 6px);right:calc(var(--pad) - 4px);width:29px;height:29px;color:var(--muted);z-index:2}
 .settings,.status{min-width:0}
 .scenario{padding:var(--space) 0;position:relative;isolation:isolate}
-.scenario h1,.dashboard h2,.studio h2,.kicker{font:500 11px/1.4 var(--mono);letter-spacing:.095em;color:var(--muted);text-transform:uppercase}
+.scenario h1,.studio h2,.kicker{font:500 11px/1.4 var(--mono);letter-spacing:.095em;color:var(--muted);text-transform:uppercase}
 .scenario h1{color:var(--accent)}
 .scenarioArt{position:absolute;bottom:calc(var(--space) - 2px);right:18px;z-index:-1;width:32%;height:auto;max-height:67px;color:var(--accent);opacity:.88}
 .scenario .select{margin-top:9px;width:fit-content}
@@ -27,152 +28,82 @@
 .scenario .select span svg{width:19px;height:19px;color:var(--accent)}
 .scenario .select:hover span{color:var(--accent)}
 .scenario .select:focus-within{outline:2px solid var(--accent);outline-offset:3px}
-.layoutRow{display:grid;grid-template-columns:1fr 1.24fr;gap:16px}
-.layoutRow label,.settings label,.laneField,.settings .seedField{min-width:0;color:var(--muted);font-size:12px;font-weight:600}
-.settings label>.select,.lanePicker{margin-top:7px}
-.lanePicker,.segment,.seedBox,.tuneRow,.switch,.countdown,.watch,.signal,.turnStatus,.fleetBar,.siteRow,.siteCaption,.lamp,.demand summary{display:flex;align-items:center;gap:8px}
-.lanePicker,.segment{background:var(--field);height:36px;border-radius:4px;gap:3px;padding:3px;box-shadow:inset 0 0 0 1px #ffffff0b}
-.lanePicker button,.segment button{flex:1;height:100%;font-size:13px;font-weight:650;color:var(--muted);border-radius:3px}
-.lanePicker button{font:500 13px var(--mono)}
-.lanePicker button:hover,.segment button:hover{background:var(--hover)}
-.lanePicker button[aria-pressed=true],.segment button[aria-pressed=true]{background:var(--accent);color:#0b2822}
-.demand summary{list-style:none;cursor:pointer;min-height:var(--row);font-size:13px;font-weight:600;padding-top:4px;margin:7px 0 0;color:var(--fg)}
-.demand summary::-webkit-details-marker{display:none}
-.demand summary:hover,.demand summary:hover svg,.resetDemand,.editMap,.siteRow button,.download,.loading button{color:var(--accent)}
-.demand summary svg,.switch svg{color:var(--muted)}
-.demand summary small{margin-left:auto;font:500 12px var(--mono)}
-.demand summary svg:last-child{width:15px;transition:transform .25s}
-.demand[open] summary svg:last-child{transform:rotate(180deg)}
-.demand>label,.tuneRow,.resetDemand{display:flex;margin-top:12px}
-.demand>label{flex-direction:column}
-.tuneRow{gap:16px}
-.resetDemand{font-size:12px}
-.rangeField,.seedField{display:flex;flex-direction:column;gap:6px;flex:1}
-.rangeField{flex:1.6}
-.rangeField>span{display:flex;justify-content:space-between}
-.rangeField strong{color:var(--fg)}
-.rangeField input{width:100%;margin:0;height:30px}
-.seedBox{border-bottom:1px solid var(--line);gap:3px}
-.seedBox input{cursor:text;width:100%;border:0;background:none;color:var(--fg)}
-.seedBox button{padding:5px}
-.settings h2,.status{padding-top:var(--space);border-top:1px solid var(--line);margin-top:calc(var(--space)*.74)}
-.segment{height:40px;margin:13px 0 9px}
-.segment button{font-weight:750}
-.segment svg.lucide{stroke-width:2}
-.switch{width:100%;min-height:var(--row);gap:10px;font-size:13px;font-weight:600;justify-content:flex-start;text-align:left}
-.switch small{font:500 10px var(--mono);color:var(--quiet)}
-.switch i{display:block;flex:none;width:32px;margin-left:auto;background:#35414b;padding:3px;height:18px;border-radius:4px;transition:background .18s}
-.switch i:after{content:"";display:block;width:12px;height:12px;border-radius:2px;background:#d2dce2;transition:transform .23s var(--ease)}
-.switch[aria-checked=true] i{background:var(--accent)}
-.switch[aria-checked=true] i:after{transform:translateX(14px);background:var(--bg)}
-.switch[aria-checked=true] svg{color:var(--accent)}
-.switch svg.lucide-siren,.switch:has(.lucide-siren)[aria-checked=true] span{color:var(--coral)}
-.switch:has(.lucide-siren)[aria-checked=true] i{background:var(--coral)}
-.modeNote,.networkInfo{display:block;color:var(--muted);margin:0 0 6px;font-size:12px;line-height:1.5}
-.networkInfo{margin-top:8px}
-.status{display:flex;flex-direction:column;gap:clamp(9px,1.35vh,16px)}
-.countdown{margin-left:auto;letter-spacing:0;text-transform:lowercase;font:500 13px var(--mono);color:var(--accent);gap:6px}
-.countdown svg.lucide{width:15px;height:15px}
-.queues>div{display:flex;align-items:center;gap:10px;min-height:clamp(21px,2.95vh,34px);font:500 13px var(--mono)}
-.queues b,.turnGrid b{display:inline-flex;align-items:center;gap:8px;font-weight:500}
-.queues b{min-width:29px}
-.queues span{min-width:24px;text-align:right;font-size:12px;color:#dbe5ec}
-.customStatus .queues b{min-width:39px}
-.queueTrack{flex:1;background:#28323a;height:5px;mask-image:repeating-linear-gradient(90deg,black 0 6px,transparent 6px 8px)}
-.queueTrack>div{height:100%;background:var(--signal);transition:width .4s var(--ease),background .3s}
-.turnStatus,.siteCaption,.watch{justify-content:space-between;font-size:12px;text-align:left}
-.turnStatus strong,.watch button,.editMap,.siteRow button{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;color:var(--accent);font-weight:700}
-.turnStatus svg.lucide,.watch button svg.lucide{width:14px;height:14px}
-.turnStatus:hover strong,.watch button:hover,.editMap:hover,.siteRow button:hover,.download:hover{text-decoration:underline}
-.turnStatus.rush,.lamp.Amber{color:var(--amber)}
-.turnStatus.emg,.emgPill,.worse,.lamp.Wait{color:var(--coral)}
-.turnStatus.wave,.lamp.Walk,.better{color:var(--accent)}
-.fleetBar{color:var(--muted);font-size:11px;justify-content:space-between;flex-wrap:wrap;gap:5px 7px}
-.fleetBar b{margin-right:2px;color:var(--fg);font:500 12px var(--mono)}
-.signal{border-top:1px solid var(--line);padding-top:var(--space);margin-top:5px;font-size:13px;font-weight:650;gap:6px}
-.signal small{font-size:11px;overflow-wrap:anywhere}
-.signal>svg{color:var(--muted)}
-.lamp{gap:5px;margin-left:auto;font-size:12px;font-weight:650}
-.lamp:before{width:6px;height:6px}
-.watch select{font-size:12px;height:34px}
-.siteRow select{min-width:0;flex:1;appearance:auto;padding:0 10px}
-.siteCaption,.networkInfo{font-size:12px}
-.editMap{align-self:flex-start}
+.worse{color:var(--coral)}
+.better{color:var(--blue)}
+.loading button{color:var(--accent)}
 
-/* Each trace covers the most recent 90 seconds of the active run. */
-.metrics{grid-area:stats;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:clamp(14px,2.25vh,26px) 0;border-top:1px solid var(--line);background:var(--rail);container-type:inline-size}
-.metrics.seven{grid-template-columns:repeat(7,minmax(0,1fr))}
-.metric{--ink:var(--accent);display:block;text-align:left;position:relative;padding:0 1.55cqw;border-radius:0;min-width:0}
-.metric+.metric{border-left:1px solid var(--line)}
+/* The first reading shows the change over the visible history. */
+.metrics{
+  grid-area:stats;display:grid;grid-template-columns:1.28fr repeat(3,minmax(0,1fr));
+  padding:clamp(9px,1.45vh,20px) 0;border-top:1px solid var(--line);
+  background:var(--rail);container-type:inline-size
+}
+.metric,.compareRun{
+  min-width:0;position:relative;border-radius:0;padding:6px 2cqw;text-align:left;
+  justify-content:flex-start;--ink:var(--accent)
+}
+.metric{display:grid;grid-template-rows:auto 1fr;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center}
 .metric:nth-child(2),.metric:nth-child(5){--ink:var(--blue)}
-.metric:nth-child(3),.seven .metric:last-child{--ink:var(--coral)}
-.metricLabel{display:flex;align-items:center;gap:7px;font-size:clamp(11px,1.15cqw,14px);font-weight:600;color:var(--muted);line-height:1.35}
-.metricLabel svg.lucide{color:var(--ink);width:15px;height:15px}
-.value{font-size:clamp(24px,2.7cqw,40px);font-weight:740;letter-spacing:-.04em;line-height:1.18;margin:6px 0 10px;white-space:nowrap}
-.value small{margin-left:5px;letter-spacing:0;font:500 clamp(10px,1.02cqw,13px) var(--mono)}
-.history{display:block;width:100%;height:clamp(20px,3.2vh,44px);color:var(--ink)}
-.metric:hover:not(:disabled) .metricLabel,.metric:hover:not(:disabled) .value{color:var(--ink)}
-.metric:hover .history{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ink) 30%,transparent))}
-.metric:focus-visible{outline-offset:-1px}
-@container(max-width:1100px){
-  .seven .metricLabel svg{display:none}
-  .seven .metric{padding:0 1.1cqw}
+.metric:nth-child(3),.metric:nth-child(7){--ink:var(--coral)}
+.metric:first-child{grid-row:1/3;border-right:1px solid var(--line);grid-template-rows:auto auto 1fr;align-content:start}
+.metricLabel{grid-column:1/-1;display:flex;gap:6px;align-items:center;color:var(--muted);font-size:clamp(11px,1.2cqw,14px);line-height:1.4;font-weight:600}
+.metricLabel svg.lucide{width:15px;height:15px;color:var(--ink)}
+.value{font:730 clamp(19px,2.2cqw,30px)/1.15 Manrope,sans-serif;letter-spacing:-.04em;white-space:nowrap}
+.value small{font:500 clamp(10px,1.02cqw,13px) var(--mono);margin-left:5px;letter-spacing:0}
+.metric:first-child .value{font-size:clamp(28px,3.35cqw,47px)}
+.change{font:500 11px var(--mono);text-align:right;color:var(--muted);line-height:1.4}
+.history{justify-self:end;width:min(7cqw,100%);height:20px;color:var(--ink);min-width:0}
+.metric:first-child .history{grid-column:1/-1;width:100%;height:clamp(27px,4vh,48px);align-self:end}
+.metric:hover:not(:disabled) :is(.metricLabel,.value){color:var(--ink)}
+.metric:hover .history{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ink) 30%,transparent))}
+.metrics button:focus-visible{outline-offset:-3px}
+.compareRun{color:var(--accent);font-size:clamp(12px,1.24cqw,15px);gap:8px}
+.compareRun svg{transition:transform .3s var(--ease)}
+.compareRun:hover svg{transform:translate(3px,-3px)}
+@container(max-width:920px){
+  .change{font-size:10px}
+  .metric{column-gap:5px}
+  .metric:not(:first-child) .history{display:none}
+  .metric:not(:first-child) .value{grid-column:1/-1}
 }
-@container(max-width:930px){
-  .metricLabel svg{display:none}
-  .metric{padding:0 1.1cqw}
-  .value{font-size:22px}
-  .value small{font-size:10px;margin-left:3px}
+@container(max-width:690px){
+  .metricLabel svg.lucide,.change{display:none}
+  .compareRun{font-size:11px;gap:3px}
 }
-@container(max-width:795px){
-  .metricLabel{min-height:30px;align-items:flex-start}
-  .value{font-size:20px}
-  .value small{font-size:9px}
-  .seven .value{font-size:17px}
-}
-@media(max-height:830px) and (min-width:901px){
+@media(max-height:865px) and (min-width:901px){
   .dashboard aside{--space:13px;--row:32px;padding-bottom:14px}
   .scenario .select{margin-top:5px}
   .scenario .select span{font-size:25px}
   .scenarioArt{max-height:48px;right:14px}
-  .segment{margin:9px 0 5px;height:36px}
-  .status{gap:9px}
-  .queues>div{min-height:21px}
-  .signal{margin-top:3px}
-  .metrics{padding:13px 0}
+  .metrics{padding:8px 0}
+  .metric{padding-block:4px}
 }
 @media(max-width:900px){
   .dashboard{grid-template-columns:100%;grid-template-rows:clamp(460px,67dvh,675px) auto auto;grid-template-areas:"map" "stats" "rail";height:auto;min-height:0}
   .dashboard aside{border:0;overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:34px;--space:20px;--row:41px}
   .collapse{display:none}
-  .status{border:0;margin:0}
   .metrics{border-bottom:1px solid var(--line)}
   .scenarioArt{max-height:64px;right:0}
 }
 @media(max-width:680px){
   .dashboard{grid-template-rows:clamp(413px,60dvh,610px) auto auto}
   .dashboard aside{grid-template-columns:1fr;gap:0}
-  .metrics,.metrics.seven{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px;padding:18px 0}
-  .metric,.seven .metric{padding:0 3.6cqw}
-  .metric:nth-child(3n+1){border-left:0}
-  .metric .metricLabel{font-size:clamp(10px,2.8vw,12px);min-height:0;white-space:nowrap}
-  .metric .value,.seven .metric .value{font-size:clamp(21px,5.7vw,26px);margin:4px 0 5px}
-  .metric .value small{font-size:10px}
-  .metric .history{height:18px}
-  .seven .metric:last-child{grid-column:1/-1;display:flex;gap:15px;align-items:center}
-  .seven .metric:last-child .value{margin:0;font-size:18px}
-  .seven .metric:last-child .history{flex:1;min-width:0}
-  .status{border-top:1px solid var(--line);margin-top:16px;gap:14px}
-  .queues>div{min-height:29px}
+  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 1.5cqw 11px}
+  .metric,.compareRun{padding:8px 3cqw}
+  .metric:first-child{grid-area:1/1/2/-1;border:0;grid-template-columns:auto 1fr 33%;grid-template-rows:auto auto;gap:3px 12px}
+  .metric:first-child .metricLabel{grid-column:1/3}
+  .metric:first-child .metricLabel svg,.metric:first-child .change{display:block}
+  .metric:first-child .change{text-align:left}
+  .metric:first-child .history{grid-area:1/3/3/4;height:37px;align-self:center}
+  .metricLabel{font-size:clamp(10px,2.8vw,12px);white-space:nowrap}
+  .metric:not(:first-child) .value{font-size:clamp(18px,5.1vw,22px)}
+  .value small{margin-left:3px}
   .scenario .select span{font-size:28px}
-  .segment{height:44px}
-  .watch select,.layoutRow select,.lanePicker,.customLayout select{height:42px}
 }
 @media(max-width:360px){
   .scenarioArt{width:28%}
   .scenario .select span{font-size:24px}
-  .metric,.seven .metric{padding:0 2.4cqw}
-  .metric .metricLabel{font-size:9.5px}
-  .metric .value,.seven .metric .value{font-size:19px}
-  .metric .value small{font-size:9px}
+  .metric,.compareRun{padding-inline:2cqw;font-size:10px}
+  .metricLabel{font-size:9.5px}
+  .value small{font-size:9px}
 }

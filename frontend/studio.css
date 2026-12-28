@@ -5,16 +5,21 @@
 .tools,.planHint,.mapName,.savedMap{display:flex;align-items:center;gap:9px}
 .tools{height:var(--panel-head);flex:none}
 .tools button,.mapName button{padding:0 11px;height:34px;font-size:13px}
-.tools button[aria-pressed=true]{background:var(--accent);color:#0b251e}
-.tools button:nth-child(3){margin-left:9px}
-.tools small{margin-left:auto;font:500 11px var(--mono)}
+.tools button[aria-pressed]{border-radius:0;border-bottom:2px solid transparent;color:var(--muted);height:40px}
+.tools button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--accent)}
+.tools button:not([aria-pressed]){padding:0;width:34px}
+.tools button:nth-child(3){margin-left:10px}
+.tools button[title="Delete selection"]:enabled:hover,.savedMap button:last-child:hover{border-color:var(--coral);color:var(--coral)}
+.tools small{margin-left:auto;font-size:12px}
+.tools small b{font:500 14px var(--mono);color:var(--fg)}
+.tools small b+b{margin-left:12px}
 .board{
   position:relative;isolation:isolate;
-  background:radial-gradient(#78d9ed48 1px,transparent 1.4px) center/16px 16px,
-    radial-gradient(ellipse at center,#192831,#131d23)
+  background:radial-gradient(#94baff48 1px,transparent 1.4px) center/16px 16px,
+    radial-gradient(ellipse at center,#232733,#171920)
 }
 .board:after{
-  --tick:linear-gradient(#7fa1a4,#7fa1a4);
+  --tick:linear-gradient(#93a1b4,#93a1b4);
   content:'';position:absolute;inset:0;pointer-events:none;
   background:var(--tick) left top,var(--tick) left top,var(--tick) right top,var(--tick) right top,
     var(--tick) left bottom,var(--tick) left bottom,var(--tick) right bottom,var(--tick) right bottom;
@@ -32,17 +37,26 @@
 .inspector{gap:14px}
 .inspector h2{height:var(--panel-head);margin-bottom:-14px}
 .inspector label,.inspector p{color:var(--muted);font-size:13px}
-.inspector input,.inspector select{padding:0 10px}
-.inspector select{appearance:auto}
-.inspector input{cursor:text}
-.mapName button{padding-right:0}
-.studio .lanePicker{margin-top:-6px}
+.inspector input{cursor:text;padding-right:1px;font-size:16px}
+.inspector .select,.mapName{margin-top:-10px}
+.inspector .geometryField{margin-top:5px;font-size:13px}
+.inspector .laneCount{max-width:180px}
+.mapName button,.inspector>button,.presets h2 button{
+  background:#ffcc6610;padding:0 12px;height:36px
+}
+.mapName button:hover,.inspector>button:hover,.presets h2 button:hover{background:#ffcc6622}
 .studioNote{margin-top:0}
 .presets{border-top:1px solid var(--line);padding-top:24px;margin-top:22px}
 .presets h2{margin-bottom:9px}
 .presets h2 button{font-family:Manrope,sans-serif;margin-left:auto;font-size:12px;letter-spacing:0;gap:6px}
 .presets>button{border-bottom:1px solid var(--line);border-radius:0;padding:14px 0;text-align:left;justify-content:start;gap:14px;font-size:14px}
-.presets>button[aria-pressed=true]{color:var(--accent)}
+.presets>button:hover,.presets>button[aria-pressed=true]{
+  color:var(--accent);background:linear-gradient(90deg,transparent,#ffcc660d,transparent)
+}
+.presets>button:hover>svg:first-child{transform:translateX(3px)}
+.presets>button>svg{transition:transform .3s var(--ease)}
+.savedMap{border-bottom:1px solid var(--line)}
+.savedMap button:last-child{padding-inline:8px;color:var(--muted)}
 .presets>button small{display:block;margin-top:4px;font-size:12px}
 .presets>button svg:last-child,.savedMap button:last-child{margin-left:auto}
 .presets>button+h2{margin-top:20px}
@@ -65,6 +79,9 @@
   .tools small{display:none}
   .tools button:nth-child(3){margin-left:auto}
   .tools button,.studio .actions button{font-size:12px;padding:0 6px;gap:5px}
+  .tools{gap:5px}
+  .tools button:not([aria-pressed]){width:33px}
+  .studio .actions svg.lucide{width:15px}
   .board>svg{min-height:243px}
   .board circle[data-vertex]{r:26px}
   .studio aside{grid-template-columns:100%}
@@ -74,4 +91,5 @@
 @media(max-width:370px){
   .studio .actions svg.lucide{display:none}
   .tools button{font-size:11px;padding:0 5px}
+  .tools button:not([aria-pressed]){width:30px}
 }

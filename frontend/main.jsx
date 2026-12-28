@@ -7,6 +7,7 @@ import {MapPinned, ArrowUpRight, ArrowRight, BarChart3, CarFront,
 import Playback,{time} from './Playback'
 import Trends from './Trends'
 import Queues from './Queues'
+import Fleet,{Walkers} from './Fleet'
 import Settings from './Settings'
 import { browserRun, enrichFrames, loadRun, viewSumo, saveSumo } from './replay'
 import TurnDetails from './TurnDetails'
@@ -31,7 +32,7 @@ const mixes = {
 }
 const allMetrics = [
   ['Avg. vehicle wait','s',Clock3],
-  ['Avg. queue length','veh',CarFront],
+  ['Avg. queue','veh',CarFront],
   ['Pedestrian wait','s',Footprints],
   ['Throughput','veh/h',ChartNoAxesCombined],
   ['Est. fuel used','L',Fuel],
@@ -57,35 +58,35 @@ function Phases({frame,ways,data,mode,tick,watch,showTurns,emergency}) {
   const cross=frame?.phase==='walk',clear=frame?.phase==='clearance'
   const moving=frame?.groups.filter(g=>g[4]>=0).reduce((n,g)=>n+g[2],0)||0
   const fleet=frame?.fleet||{}
-  const emgCount=(fleet.ambulance||0)+(fleet.fire||0)
   return <section className="status">
     <h2>Signal status
       {frame && <span className="countdown"><Clock3/>{frame.left}s</span>}
     </h2>
     <Queues rows={Array.from({length:ways},(_,i)=>{
       const tag=String.fromCharCode(65+i)
-      const {light,label}=exitInfo(frame,tag,ways)
-      return {tag,light,label,value:frame?.queues[tag]}
+      const {light,label,allowed}=exitInfo(frame,tag,ways)
+      return {tag,light,label,allowed,value:frame?.queues[tag]}
     })}/>
     <button className={'turnStatus'+(frame?.decision?.emergency?' emg':frame?.decision?.jump?' rush':frame?.decision?.corridor?' wave':'')}
       disabled={!frame} onClick={showTurns}>
       <span>{phaseSummary(frame)}</span><strong>Turn details <ArrowUpRight/></strong>
     </button>
-    {frame && <div className="fleetBar" aria-label="Active vehicle mix">
-      <span title="Two-wheelers"><b>{fleet.motorcycle||0}</b> 2W</span>
-      <span title="Auto-rickshaws"><b>{fleet.auto||0}</b> Auto</span>
-      <span title="Cars"><b>{fleet.car||0}</b> Car</span>
-      <span title="Buses"><b>{fleet.bus||0}</b> Bus</span>
-      {(emergency || emgCount>0) && <span className="emgPill" title="Emergency vehicles"><b>{emgCount}</b> Emg</span>}
-    </div>}
-    <div className="signal"><Footprints/>Pedestrians <small>{frame?.pedestrians??0} waiting{moving?' · '+moving+' crossing':''}</small>
-      <span className={'lamp '+(cross?'Walk':clear?'Amber':'Wait')}>{cross?'Walk':clear?'Clear':'Wait'}</span>
-    </div>
-    <div className="watch">
-      <span className="select"><select aria-label="Walking group" value={size} onChange={e=>setSize(Number(e.target.value))}>
-        {['Solo walker','Pair','Trio','Family of 4'].map((label,i)=><option key={i} value={i+1}>{label}</option>)}
-      </select><ChevronDown/></span>
-      <button disabled={!match} onClick={()=>watch(match)}><Play/>{match||!data?'Watch crossing':'No crossing'}</button>
+    <Fleet fleet={fleet} emergency={emergency}/>
+    <div className="pedestrian">
+      <h2>Pedestrians
+        <span className={'lamp '+(cross?'Walk':clear?'Amber':'Wait')}><Footprints/>{cross?'Walk':clear?'Clear':'Wait'}</span>
+      </h2>
+      <small>{frame?.pedestrians??0} waiting{moving?' · '+moving+' crossing':''}</small>
+      <div className="watch">
+        <label>
+          <Walkers size={size}/>
+          <select aria-label="Walking group" value={size} onChange={e=>setSize(Number(e.target.value))}>
+            {['Solo walker','Pair','Trio','Family of 4'].map((label,i)=><option key={i} value={i+1}>{label}</option>)}
+          </select>
+          <ChevronDown/>
+        </label>
+        <button disabled={!match} onClick={()=>watch(match)}><Play fill="currentColor"/>{match||!data?'Watch crossing':'No crossing'}</button>
+      </div>
     </div>
   </section>
 }
@@ -102,12 +103,17 @@ function Viewer({settings,mode,close}){
   }
   return <dialog className="viewer" ref={ref} onClose={close}>
     <h2>View in SUMO<button onClick={close} aria-label="Close"><X/></button></h2>
-    <p>{settings.ways}-way · {settings.lanes} {settings.lanes===1?'lane':'lanes'} per direction · {mode?'Fixed-time':'Adaptive'} · {profiles[settings.profile]}</p>
+    <dl className="runInfo">
+      <div><dt>Junction</dt><dd>{settings.ways}-way</dd></div>
+      <div><dt>Lanes / direction</dt><dd>{settings.lanes}</dd></div>
+      <div><dt>Control</dt><dd>{mode?'Fixed-time':'Adaptive'}</dd></div>
+      <div><dt>Scenario</dt><dd>{profiles[settings.profile]}</dd></div>
+    </dl>
     <p>The native viewer replays the vehicle routes and recorded signals from 00:00. Walking groups appear in the dashboard only.</p>
     {!window.tvaReplays&&<button className="primary" disabled={busy} onClick={open}><ExternalLink/>Launch SUMO GUI</button>}
     {message&&<p role="status">{message}</p>}
     <p>To run on another desktop, extract the ZIP, open <strong>TVA.sumocfg</strong> in SUMO GUI and press Play.</p>
-    <button className="download" onClick={()=>saveSumo(settings,mode)}><Download/>Download SUMO files</button>
+    <button className="primary download" onClick={()=>saveSumo(settings,mode)}><Download/>Download SUMO files</button>
   </dialog>
 }
 
@@ -139,12 +145,19 @@ function indicators(net,emergency){
 function Metrics({data,mode,tick,emergency,net,inspect}){
   const activeMetrics=indicators(net,emergency)
   const frames=data?.slice(Math.max(0,tick-90),tick+1)
-  return <div className={'metrics'+(emergency?' seven':'')}>{activeMetrics.map(([label,unit,Icon],i)=>
-    <button className="metric" key={label} onClick={()=>inspect(i)} disabled={!data} title={'Compare '+label.toLowerCase()}>
-      <div className="metricLabel"><Icon/>{label}</div>
-      <div className="value">{data?pretty(data[tick][mode].metrics[i],i):'—'}<small>{unit}</small></div>
-      {frames && <History values={frames.map(pair=>pair[mode].metrics[i]??0)}/>}
-    </button>)}</div>
+  return <div className="metrics" aria-label="Live measurements">
+    {activeMetrics.map(([label,unit,Icon],i)=>{
+      const series=frames?.map(pair=>pair[mode].metrics[i]??0)
+      const delta=series?series.at(-1)-series[0]:0
+      return <button className="metric" key={label} onClick={()=>inspect(i)} disabled={!data} title={'Compare '+label.toLowerCase()}>
+        <span className="metricLabel"><Icon/>{label}</span>
+        <span className="value">{data?pretty(data[tick][mode].metrics[i],i):'—'}<small>{unit}</small></span>
+        {i===0&&data&&tick>0&&<span className="change">{delta>0?'+':''}{delta.toFixed(1)} s in {Math.min(tick,90)} s</span>}
+        {series&&<History values={series}/>}
+      </button>
+    })}
+    {!emergency&&<button className="compareRun" disabled={!data} onClick={()=>inspect(0)}>Compare runs <ArrowUpRight/></button>}
+  </div>
 }
 
 function save(data,settings,net){
@@ -192,7 +205,8 @@ function Comparison({data,settings,net,initialMetric}){
             const neutral=!diff||(net&&i===2)
             return <tr key={name} className={index===i?'selected':''}>
               <td><button onClick={()=>setIndex(i)} aria-pressed={index===i}><Icon/>{name}<small>{unit}</small></button></td>
-              <td>{pretty(av,i)}</td><td>{pretty(bv,i)}</td>
+              {[av,bv].map((val,plan)=><td key={plan} className="reading"
+                style={{'--fraction':val/(Math.max(av,bv)||1)}}>{pretty(val,i)}</td>)}
               <td className={neutral?'':(diff>0)===(i===3)?'better':'worse'}>
                 {percent===null?'—':(percent>0?'+':'')+percent.toFixed(1)+'%'}
               </td>
@@ -210,7 +224,7 @@ function Help({close}){
   useEffect(()=>{dialog.current.showModal()},[])
   return <dialog ref={dialog} onClose={close}>
     <h2>About Junction Lab <button onClick={close} aria-label="Close"><X/></button></h2>
-    <p>Pick a traffic scenario by clicking the scenario name. Choose 4–8 roads and 1–4 lanes per direction. Turn on Emergency priority under Simulation settings. Choose a time below the map to follow a responder. Switch to Fixed-time to see the same dispatches without priority. Roads are lettered clockwise from north. SUMO models non-lane-based mixed Indian traffic (two-wheelers, auto-rickshaws, cars, buses, and optional ambulances/fire trucks) using the sublane model.</p>
+    <p>Pick a traffic scenario by clicking the scenario name. Choose 4–8 roads and 1–4 lanes per direction. Use − and + to change lanes. Turn on Emergency priority under Simulation settings. Choose a time below the map to follow a responder. Switch to Fixed-time to see the same dispatches without priority. Roads are lettered clockwise from north. SUMO models non-lane-based mixed Indian traffic (two-wheelers, auto-rickshaws, cars, buses, and optional ambulances/fire trucks) using the sublane model.</p>
     <h3>Map Studio</h3>
     <p>Start from a layout or a blank map. Use Draw road to connect two points. In Select mode, click a road to change lanes or add a bend. Click a crossing to change the junction type. Save keeps a named copy in your browser. Export JSON for a portable copy. Choose Run in 3D to simulate the map here. Two roads make a continuous bend unless you add a light. Three or more arms get signals by default. Only explicit roundabouts use a circular route.</p>
     <p>Custom maps and settings without a matching recording use the browser model. It serves one approach per junction at a time, with amber and all-red clearance. Use the live backend for SUMO with any standard junction settings. Adaptive timing skips empty approaches and adjusts to queues. Fixed greens last 19 seconds after startup. Vehicle wait counts stopped time per admitted vehicle. Throughput counts completed trips. Standard layouts include walking groups.</p>
@@ -220,7 +234,7 @@ function Help({close}){
     <p>Only a queue above 10 vehicles and at least 1.75 times the second-largest queue can take normal priority. Amber, all-red, occupied junctions and pedestrian clearance always come first.</p>
     <p>The outage removes the north sensor for two minutes (02:00–04:00). Adaptive control switches to preset timings at the next phase decision until sensor data recovers.</p>
     <h3>Reading the metrics</h3>
-    <p>Wait is cumulative stopped time per vehicle admitted, pedestrian request, or emergency vehicle. Fuel (L) and CO₂ (kg) are estimated second-by-second from vehicle classes and idling vs. moving states. Trends show up to the last 90 seconds.</p>
+    <p>Wait is cumulative stopped time per vehicle admitted, pedestrian request, or emergency vehicle. Fuel (L) and CO₂ (kg) are estimated second-by-second from vehicle classes and idling vs. moving states. Trends show up to the last 90 seconds. Select a reading to compare both plans. The bars under each pair of values show their sizes relative to each other.</p>
   </dialog>
 }
 
@@ -336,7 +350,7 @@ function App(){
       <div className="utilities">
         {studio?<span className="connection"><MapPinned/>Local draft</span>:<>
           <span className={'connection '+(data?'ready':'')}><Database/>{data?engine:error?'Unavailable':modeled?'Simulating':window.tvaRanges?'Loading replay':'Computing runs'}</span>
-          {!modeled&&<button className="sumoBtn" disabled={!data} onClick={()=>setViewer(true)}>View in SUMO<ArrowUpRight/></button>}
+          {!modeled&&<button className="sumoBtn secondary" disabled={!data} onClick={()=>setViewer(true)}>View in SUMO<ArrowUpRight/></button>}
         </>}
         <button aria-label="About the simulation" title="About the simulation" className="help" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>

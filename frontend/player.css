@@ -14,97 +14,102 @@ body:has(.full){overflow:hidden}
   background:linear-gradient(#060d1750,transparent 20%),radial-gradient(ellipse at 50% 55%,transparent 50%,#07122238)
 }
 .map>div,.map>button{position:absolute;z-index:1}
-.projection,.viewTools,.cameraTools,.map>.openRail,.map>.mobileSettings,.alert,.loading>div{
-  border-radius:4px;background:var(--glass);backdrop-filter:blur(15px);
-  box-shadow:0 2px 8px #0003,inset 0 0 0 1px #ffffff14
+.projection button,.viewTools button,.cameraTools button,.map>.openRail,.map>.mobileSettings,.alert,.loading>div{
+  border:1px solid #ffffff2c;background:var(--glass);backdrop-filter:blur(15px);
+  border-radius:4px;box-shadow:0 3px 10px #0002
 }
-.projection,.viewTools,.cameraTools,.alert,.loading>div{display:flex;align-items:center;justify-content:center}
+.projection,.viewTools,.cameraTools,.alert,.loading>div{display:flex;align-items:center;justify-content:center;gap:6px}
 .projection,.viewTools,.map>.openRail,.map>.mobileSettings{top:var(--inset);height:39px}
 .projection,.openRail,.mobileSettings{left:var(--inset)}
 .viewTools,.cameraTools{right:var(--inset)}
-.projection{padding:4px;gap:3px}
-.projection button{height:100%;padding:0 13px;font-size:12px;color:#e2e9f1;gap:6px;border-radius:3px}
-.projection button[aria-pressed=true]{background:#324d49;color:var(--accent)}
+.projection button{height:100%;padding:0 14px;font-size:13px;font-weight:720;gap:7px}
+.projection button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#211d15f0}
 .projection button:disabled{opacity:1}
 .viewTools button,.cameraTools button,.map>.openRail{width:39px;height:39px}
-.viewTools button:hover,.cameraTools button:hover{background:#ffffff0d}
-.viewTools button+button,.cameraTools button+button{position:relative}
-.viewTools button+button:before,.cameraTools button+button:before{content:'';position:absolute;background:#ffffff21}
-.viewTools button+button:before{left:0;top:22%;bottom:22%;width:1px}
-.cameraTools button+button:before{top:0;left:22%;right:22%;height:1px}
+.map button:hover:not(:disabled){background:#242329ed;border-color:var(--accent)}
 .cameraTools{top:50%;flex-direction:column;transform:translateY(-50%)}
-.cameraTools .compass{height:46px}
-.compass svg{width:33px;height:33px}
+.cameraTools .compass{height:42px;margin-bottom:5px}
+.compass svg{width:32px;height:32px}
 .compass .needle{transform-origin:20px 20px}
 .openRail~.projection{left:calc(var(--inset) + 49px)}
 .mobileSettings,.backToMap{display:none}
 .map .alert{top:var(--inset);left:50%;transform:translateX(-50%);height:39px;padding:0 13px;gap:8px;font-size:12px;font-weight:700;color:var(--amber)}
-.map .alert.emgAlert{color:#ff9a8d}
-.map .alert.waveAlert{color:var(--accent)}
+.map .alert.emgAlert{color:#ff9a8d;border-color:#ff836f77}
+.map .alert.waveAlert{color:var(--go)}
 .roadTag{
-  position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;z-index:1;
-  pointer-events:none;padding:5px 9px;border-radius:3px;background:#0b1117ed;font:500 12px/1.25 var(--mono);
-  color:#fff;box-shadow:0 2px 6px #0005,inset 0 0 0 1px #ffffff20;white-space:nowrap
+  position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;z-index:1;
+  pointer-events:none;border-radius:3px;background:#101115f2;font:500 13px/1.3 var(--mono);
+  box-shadow:0 2px 8px #0006,0 0 0 1px #101115c2;white-space:nowrap
 }
-.roadTag em{font:inherit;color:var(--signal);font-size:11px}
-.customTag{font-size:10px;padding:3px 6px}
-[data-light]{--signal:#ff756c}
+.roadTag b{font:inherit;padding:4px 8px;background:var(--signal);color:#13151c;border-radius:3px}
+.roadTag em{font:inherit;color:var(--fg);font-size:11px;padding:0 7px}
+.customTag b{font-size:11px;padding:3px 5px}
+[data-light]{--signal:#ff8578}
 [data-light=amber]{--signal:var(--amber)}
-[data-light=green]{--signal:#64f3bc}
-.roadTag:before,.queues b:before,.turnGrid b:before,.lamp:before{
-  content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--signal,currentColor);flex:none
-}
-.roadTag:before{box-shadow:0 0 9px color-mix(in srgb,var(--signal) 66%,transparent)}
+[data-light=green]{--signal:var(--go)}
+.turnGrid b:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--signal);flex:none}
 .loading{position:absolute;inset:0;display:grid;place-items:center;background:#09101838;pointer-events:none;z-index:3}
 .loading>div{pointer-events:auto;padding:15px 19px;gap:10px;max-width:95%;overflow-wrap:anywhere}
 .loading svg{animation:spin 1s linear infinite;color:var(--accent)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .playback{
   position:absolute;inset:auto 0 0;z-index:2;pointer-events:none;padding:65px var(--inset) 18px;
-  background:linear-gradient(0deg,var(--bg) 0%,var(--bg) 26%,#0d1216d6 45%,#0d121668 71%,transparent)
+  background:linear-gradient(0deg,var(--bg) 0%,var(--bg) 26%,#101115d6 45%,#10111568 71%,transparent)
 }
 .playback button,.playback input,.playback select,.turns{pointer-events:auto}
 .timeline,.cueLine,.turns,.dispatchBar{display:flex;align-items:center}
-.cueLine{min-height:28px;margin-bottom:13px;gap:18px}
-.cueLine strong,.turns,.timeline strong,.duration,.speed select{font:500 12px var(--mono)}
-.cueLine button{gap:8px;font-weight:650;font-size:12px;text-shadow:0 1px 3px #000}
-.cueLine svg,.cueLine strong,.timeline strong{color:var(--accent)}
-.cueLine .outage svg,.outage strong{color:var(--amber)}
-.dispatchBar{gap:clamp(12px,1.6vw,32px)}
-.dispatchBar svg,.dispatchBar .active,.dispatchBar strong{color:#ff9285}
-.dispatchBar button:hover strong,.cueLine button:hover strong{text-decoration:underline}
-.turns{margin-left:auto;color:var(--fg);gap:6px}
-.turns span{font:750 18px/1 Manrope,sans-serif;color:var(--accent)}
-.turns span:not(:first-child){margin-left:12px}
+.cueLine{min-height:32px;margin-bottom:12px;gap:12px}
+.cueLine strong,.turns,.timeline strong,.duration,.speed select,.seekTime{font:500 12px var(--mono)}
+.cueLine button{
+  --cue:var(--accent);gap:8px;font-weight:650;font-size:12px;
+  border:1px solid #ffffff2b;background:#101115be;padding:6px 10px;min-height:33px
+}
+.cueLine button:hover:not(:disabled),.cueLine button.active{border-color:var(--cue);color:var(--cue);background:var(--bg)}
+.cueLine svg,.cueLine strong{color:var(--cue,var(--accent))}
+.cueLine .outage{--cue:var(--amber)}
+.dispatchBar{gap:8px}
+.dispatchBar button{--cue:#ff9285}
+.dispatchBar>svg{color:var(--coral);margin-right:3px}
+.turns{margin-left:auto;gap:17px;text-shadow:0 1px 4px #000}
+.turns span{display:inline-flex;gap:5px;align-items:center}
+.turns svg.lucide{width:16px;stroke-width:2.4}
 .timeline{gap:14px}
-.timeline .play{height:40px;width:42px;padding:0;flex:none}
-.play svg.lucide{height:19px;width:19px}
-.restart{width:28px;height:38px;margin:0 1px 0 -3px}
-.restart svg{fill:currentColor}
-.duration,.speed select,.timeline strong{font-size:13px}
+.timeline .play{height:40px;width:98px;padding:0;flex:none}
+.play svg.lucide{height:16px;width:16px}
+.restart{width:40px;height:40px;margin:0 3px 0 -6px}
 .duration{color:var(--muted)}
-.speed select{border:0;padding:0 26px 0 10px;background:#20292f;font-size:13px;font-family:var(--mono);font-weight:500}
+.timeline strong,.duration{font-size:14px}
+.timeline strong{color:var(--fg)}
+.speed select{height:35px;font:500 14px var(--mono);color:var(--accent);padding:0 22px 0 5px}
 .scrubber{flex:1;position:relative;display:flex;align-items:center;height:38px;min-width:55px}
 .scrubber input{
-  position:absolute;width:100%;height:28px;border-radius:0;margin:0;appearance:none;outline-offset:2px;
-  background:linear-gradient(to right,var(--accent) var(--seek),#556269 var(--seek)) center/100% 3px no-repeat
+  position:absolute;width:100%;height:32px;border-radius:0;margin:0;appearance:none;outline-offset:2px;
+  background:linear-gradient(to right,var(--accent) var(--seek),#525660 var(--seek)) center/100% 5px no-repeat
 }
-.scrubber .ticks{position:absolute;inset:5px 0 auto;height:6px;opacity:.78;
-  background:repeating-linear-gradient(90deg,#93a3ab 0 1px,transparent 1px 10%),
-    repeating-linear-gradient(90deg,#495860 0 1px,transparent 1px 2%) bottom/100% 3px no-repeat}
-.scrubber input::-webkit-slider-thumb{appearance:none;background:var(--accent);border-radius:2px;width:8px;height:17px;box-shadow:0 0 0 2px #0b101589}
-.scrubber input::-moz-range-thumb{background:var(--accent);border-radius:2px;width:8px;height:17px;border:0}
-.scrubber i{position:absolute;top:52%;z-index:1;width:7px;height:7px;background:var(--fg);box-shadow:0 0 0 2px var(--bg);transform:translate(-50%,-50%) rotate(45deg);pointer-events:none}
+.scrubber .ticks{
+  position:absolute;inset:calc(50% + 7px) 0 auto;height:5px;opacity:.9;
+  background:repeating-linear-gradient(90deg,#969da8 0 1px,transparent 1px 10%),
+    repeating-linear-gradient(90deg,#545864 0 1px,transparent 1px 2%) top/100% 2px no-repeat
+}
+.scrubber input::-webkit-slider-thumb{appearance:none;background:var(--accent);border-radius:3px;width:10px;height:19px;box-shadow:0 0 0 2px var(--bg)}
+.scrubber input::-moz-range-thumb{background:var(--accent);border-radius:3px;width:10px;height:19px;border:0}
+.scrubber i{position:absolute;bottom:calc(50% + 7px);width:2px;height:8px;background:var(--fg);pointer-events:none}
+.scrubber i:before{content:'';display:block;width:7px;height:5px;background:inherit;border-radius:1px}
 .scrubber .dispatchMark{background:var(--coral)}
 .scrubber .faultMark{background:var(--amber)}
-@media(max-width:1140px){
+.seekTime{
+  position:absolute;bottom:100%;z-index:2;transform:translateX(-50%);white-space:nowrap;
+  background:var(--fg);color:var(--bg);padding:3px 7px;border-radius:3px;box-shadow:0 3px 11px #0005
+}
+@media(max-width:1290px){
   .map .alert{top:calc(var(--inset) + 51px);height:32px}
-  .dispatchBar{gap:13px}
-  .dispatchBar button{gap:6px}
-  .cueLine:has(.outage) .dispatchBar button{flex-direction:column;gap:1px}
-  .cueLine:has(.outage) .dispatchBar~.outage{flex-direction:column-reverse;gap:1px}
-  .cueLine:has(.dispatchBar) .outage svg{display:none}
+  .cueLine:has(.dispatchBar):has(.outage) .turns{display:none}
+}
+@media(max-width:1140px){
+  .dispatchBar{gap:6px}
+  .cueLine button{gap:6px;padding:5px 7px}
   .cueLine:has(.dispatchBar) .turns{display:none}
+  .cueLine:has(.dispatchBar) .outage svg{display:none}
 }
 @media(max-width:900px){
   .map>.openRail{display:none}
@@ -112,7 +117,7 @@ body:has(.full){overflow:hidden}
   .mobileSettings,.backToMap{display:inline-flex}
   .backToMap{margin-top:17px;padding:10px 0;color:var(--accent)}
   .map>.mobileSettings{font-size:12px;padding:0 11px}
-  .map:has(.mobileSettings) .projection{left:calc(var(--inset) + 110px)}
+  .map:has(.mobileSettings) .projection{left:calc(var(--inset) + 113px)}
 }
 @media(max-width:680px){
   .player{--inset:13px}
@@ -124,33 +129,49 @@ body:has(.full){overflow:hidden}
   .projection button{padding:0 9px;font-size:11px}
   .projection svg.lucide{display:none}
   .map>.mobileSettings{padding:0 9px;gap:5px}
-  .map:has(.mobileSettings) .projection{left:calc(var(--inset) + 97px)}
-  .projection{padding:3px;gap:1px}
-  .roadTag{font-size:10px;padding:3px 5px;gap:4px}
-  .roadTag em{font-size:9px}
-  .customTag{font-size:9px;padding:2px 4px}
-  .customTag:before{width:5px;height:5px}
+  .map:has(.mobileSettings) .projection{left:calc(var(--inset) + 100px)}
+  .projection,.viewTools,.cameraTools{gap:4px}
+  .roadTag b{font-size:11px;padding:3px 6px}
+  .roadTag em{font-size:9px;padding:0 4px}
+  .customTag b{font-size:9px;padding:2px 4px}
   .map .alert{top:58px;white-space:nowrap;font-size:11px}
   .playback{padding:55px var(--inset) 10px}
   .timeline{gap:9px}
+  .timeline .play span{display:none}
   .timeline .play{width:36px;height:36px;min-height:36px}
   .duration,.timeline strong,.timeline .speed select{font-size:11px}
   .timeline .speed select{height:31px;padding-left:7px;padding-right:19px}
   .select.speed>svg.lucide:last-child{right:5px;width:12px}
-  .restart{width:21px;margin:0}
+  .restart{width:32px;height:35px;margin:0}
   .cueLine{margin-bottom:5px;gap:10px;flex-wrap:wrap}
   .cueLine:has(.outage) .turns{display:none}
   .cueLine button,.cueLine strong,.turns{font-size:11px}
   .cueLine button{gap:6px}
-  .turns span:not(:first-child){margin-left:4px}
+  .turns{gap:7px}
+  .turns span{gap:2px}
+  .turns svg.lucide{width:13px}
   .dispatchBar{justify-content:space-between;gap:8px;flex:1}
-  .dispatchBar button{display:flex;flex-direction:column;gap:1px}
+  .dispatchBar button,.cueLine:has(.dispatchBar) .outage{flex-direction:column;gap:1px;padding:3px 6px}
+  .cueLine:has(.dispatchBar) .outage{flex-direction:column-reverse}
 }
-@media(max-width:380px){
+@media(max-width:410px){
   .dispatchBar:has(button)>svg{display:none}
   .cueLine button,.cueLine strong{font-size:10px}
   .map .cameraTools{right:6px}
   .cueLine:has(.outage) .dispatchBar{gap:4px}
   .map>.mobileSettings{font-size:10px}
-  .map:has(.mobileSettings) .projection{left:calc(var(--inset) + 87px)}
+  .map:has(.mobileSettings) .projection{left:calc(var(--inset) + 90px)}
+  .timeline{gap:7px}
+  .projection button{padding:0 7px}
+}
+
+@media(max-width:350px){
+  .duration{display:none}
+  .projection button{padding:0 5px}
+  .cueLine{gap:5px}
+  .dispatchBar button,.cueLine:has(.dispatchBar) .outage{padding:3px}
+}
+@media(min-width:901px) and (max-width:1010px){
+  .cueLine:has(.outage) .dispatchBar button{flex-direction:column;gap:1px}
+  .cueLine:has(.dispatchBar) .outage{flex-direction:column-reverse;gap:1px}
 }

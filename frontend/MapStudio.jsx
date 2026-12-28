@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {Download, Upload,Save,Plus,Trash2,Undo2,Redo2,Route,MousePointer2,
+import {ChevronDown,Download, Upload,Save,Plus,Trash2,Undo2,Redo2,Route,MousePointer2,
   Box,Layers,SlidersHorizontal,MapPin,Split,Check,FolderOpen} from 'lucide-react'
+import LaneCount from './LaneCount'
 import {templates,planarize,snap,connect,remove,projection,neighbors,junction,radius} from './roads'
 
 const key='tva.maps.v1'
@@ -60,8 +61,8 @@ function Surface({map,selected}){
         }).sort(([x,y],[u,v])=>Math.atan2(y,x)-Math.atan2(v,u)).join(' ')} fill={asphalt}/>}
         {kind==='roundabout'&&<>
           <circle r={r-11} fill="none" stroke="#fafafa" strokeDasharray="8 7"/>
-          <circle r={r-22} fill="#53b498" stroke="#f5f2e6" strokeWidth="5"/>
-          <circle r={r-29} fill="#287361"/>
+          <circle r={r-22} fill="#78995e" stroke="#f5f2e6" strokeWidth="5"/>
+          <circle r={r-29} fill="#465d3f"/>
         </>}
         {kind==='signal'&&links.map(([j,l])=>{
           const [u,v]=map.nodes[j]
@@ -84,7 +85,7 @@ function Surface({map,selected}){
         })}
       </g>
     })}
-    {selected.road!=null&&<path d={roads[selected.road]?.d} stroke="#6be8c2" strokeOpacity=".45"
+    {selected.road!=null&&<path d={roads[selected.road]?.d} stroke="var(--accent)" strokeOpacity=".45"
       strokeWidth={roads[selected.road]?.w*2} strokeLinecap="round"/>}
   </g>
 }
@@ -192,8 +193,8 @@ export default function MapStudio({run,draftRef}){
     <div className="heading"><h1>Map <em>Studio</em></h1>
       <div className="actions">
         <input type="file" hidden ref={input} accept=".json" onChange={upload}/>
-        <button onClick={()=>input.current.click()}><Upload/>Import</button>
-        <button onClick={download}><Download/>Export JSON</button>
+        <button className="secondary" onClick={()=>input.current.click()}><Upload/>Import</button>
+        <button className="secondary" onClick={download}><Download/>Export JSON</button>
         <button className="primary" disabled={!map.roads.length} onClick={()=>run(map)}>
           <Box/>Run in 3D</button>
       </div>
@@ -201,12 +202,12 @@ export default function MapStudio({run,draftRef}){
     <div className="workspace">
       <section className="plan">
         <div className="tools">
-          <button aria-pressed={!drawing} onClick={()=>{reset();setTool('move')}}><MousePointer2/>Select</button>
+            <button aria-pressed={!drawing} onClick={()=>{reset();setTool('move')}}><MousePointer2/>Select</button>
             <button aria-pressed={drawing} onClick={()=>{reset();setTool('draw')}}><Route/>Draw road</button>
             <button title="Undo" disabled={!before.length} onClick={undo}><Undo2/></button>
             <button title="Redo" disabled={!after.length} onClick={redo}><Redo2/></button>
             <button title="Delete selection" disabled={node==null&&road==null} onClick={erase}><Trash2/></button>
-          <small>{map.roads.length} roads · {count} {count===1?'junction':'junctions'}</small>
+          <small><b>{map.roads.length}</b> roads <b>{count}</b> {count===1?'junction':'junctions'}</small>
         </div>
         <div className="board">
           <svg ref={canvas} className={drawing?'drawing':''} viewBox="0 0 960 600" aria-label="Road editor"
@@ -215,11 +216,11 @@ export default function MapStudio({run,draftRef}){
             {current.roads.map(([i,j,l],k)=><path key={k} data-edge={k} stroke="transparent" strokeWidth={l*20+10}
               d={'M'+current.nodes[i].slice(0,2)+'L'+current.nodes[j].slice(0,2)}/>)}
             {current.nodes.map(([x,y],i)=><g key={i} transform={'translate('+x+' '+y+')'}>
-              <circle r={node===i?14:9} fill={node===i?'#ff836f':'#6bf1c8'} stroke={node===i?'white':'#173c36'} strokeWidth="3"/>
+              <circle r={node===i?14:9} fill={node===i?'#ff836f':'var(--accent)'} stroke={node===i?'white':'#493711'} strokeWidth="3"/>
               <circle data-vertex={i} r="20" fill="transparent"/>
             </g>)}
             {drawing&&start&&hover&&<path pointerEvents="none" d={'M'+start.slice(0,2)+'L'+hover.slice(0,2)}
-              stroke="#6bf1c8" strokeWidth={lanes*20+6} opacity=".6" strokeLinecap="round"/>}
+              stroke="var(--accent)" strokeWidth={lanes*20+6} opacity=".6" strokeLinecap="round"/>}
           </svg>
         </div>
         <div className="planHint" role="status"><MapPin/>{message||hint}</div>
@@ -227,26 +228,26 @@ export default function MapStudio({run,draftRef}){
       <aside>
         <section className="inspector">
           <h2><SlidersHorizontal/>Map properties</h2>
-          <div className="mapName"><input aria-label="Map name" maxLength={60} value={map.name}
+          <label htmlFor="mapName">Map name</label>
+          <div className="mapName"><input id="mapName" aria-label="Map name" maxLength={60} value={map.name}
             onChange={e=>{setMap({...map,name:e.target.value});say('')}}/>
             <button title="Save map in browser" onClick={save}><Save/>Save</button></div>
           {(node==null?<>
-            <label>{road==null?'New roads':'Road '+(road+1)} · Lanes per direction</label>
-            <div className="lanePicker" role="group" aria-label="Lanes per direction">{[1,2,3,4].map(n=><button key={n} aria-pressed={n===lanes} onClick={()=>{
+            <LaneCount lanes={lanes} label={(road==null?'New roads':'Road '+(road+1))+' · Lanes per direction'} setLanes={n=>{
               setLanes(n)
               if(road!=null)change({...map,roads:map.roads.map(([i,j,l],k)=>[i,j,k===road?n:l])},selected)
-            }}>{n}</button>)}</div>
+            }}/>
             {road!=null&&<button onClick={()=>change({...map,nodes:[...map.nodes,selected.at]},{node:map.nodes.length})}>
               <Split/>Add bend at selection</button>}
           </>:degree<2?<p>Point {node+1} · Drag to move it or draw another road from here.</p>:<>
             <label htmlFor="kind">{degree}-way junction</label>
-            <select id="kind" value={junction(map,node)} onChange={e=>change({...map,nodes:map.nodes.map((p,i)=>
+            <span className="select"><select id="kind" value={junction(map,node)} onChange={e=>change({...map,nodes:map.nodes.map((p,i)=>
               i===node?(e.target.value==="point"?p.slice(0,2):[p[0],p[1],e.target.value]):p)},selected)}>
               {degree===2&&<option value="point">Continuous road</option>}
               <option value="signal">Traffic lights</option>
               {degree>=3&&<option value="priority">Priority road</option>}
               {degree>=3&&<option value="roundabout">Roundabout</option>}
-            </select></>)}
+            </select><ChevronDown/></span></>)}
           <p className="studioNote">Crossings get lights automatically. Select a point to change its signals.</p>
         </section>
         <section className="presets">
@@ -262,4 +263,3 @@ export default function MapStudio({run,draftRef}){
     </div>
   </main>
 }
-

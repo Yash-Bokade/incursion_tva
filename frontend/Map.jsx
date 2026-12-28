@@ -274,9 +274,9 @@ export default function MapView({ways,lanes,frame,next,clock,expanded,expand,foc
   const lightLabel=night?'Switch to daylight':'Switch to dusk'
   return <div className={'map '+(night?'dusk':'day')+(available?'':' flat')} ref={host}>
     <canvas role="img" aria-label={net?net.map.name+' · network with '+net.sites.length+' signalized junctions':ways+'-way junction with '+lanes+' lanes per direction'} />
-    {net?net.lights.map(e=><span className="roadTag customTag" key={e.id} data-light={frame?.signals[e.light]||'red'}>{e.tag}</span>):arms(ways).map(arm=>{
+    {net?net.lights.map(e=><span className="roadTag customTag" key={e.id} data-light={frame?.signals[e.light]||'red'}><b>{e.tag}</b></span>):arms(ways).map(arm=>{
       const {label,light}=exitInfo(frame,arm,ways)
-      return <span key={arm} className="roadTag" data-light={light}>{arm}{label && <em>→ {label}</em>}</span>
+      return <span key={arm} className="roadTag" data-light={light}><b>{arm}</b>{label && <em>→ {label}</em>}</span>
     })}
     {children}
     <div className="projection" role="group" aria-label="Camera projection">
