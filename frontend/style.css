@@ -5,12 +5,12 @@
 .dashboard{
   height:calc(100dvh - var(--bar));min-height:575px;display:grid;
   grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
-  grid-template-areas:"rail map" "rail stats";background:var(--bg)
+  grid-template-areas:"rail map" "rail stats"
 }
 .dashboard aside{
-  grid-area:rail;position:relative;background:var(--rail);border-right:1px solid var(--line);
+  grid-area:rail;position:relative;background:transparent;
   padding:0 var(--pad) 22px;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#3d4851 transparent;
-  --space:clamp(12px,1.85vh,27px);--row:clamp(32px,4.05vh,46px)
+  --space:clamp(12px,2.35vh,32px);--row:clamp(32px,4.6vh,52px)
 }
 @media(min-width:901px){
   .dashboard.collapsed{grid-template-columns:0 minmax(0,1fr)}
@@ -35,8 +35,8 @@
 /* The first reading shows the change over the visible history. */
 .metrics{
   grid-area:stats;display:grid;grid-template-columns:1.28fr repeat(3,minmax(0,1fr));
-  padding:clamp(9px,1.45vh,20px) 0;border-top:1px solid var(--line);
-  background:var(--rail);container-type:inline-size
+  padding:clamp(9px,1.45vh,20px) 0;
+  background:transparent;container-type:inline-size
 }
 .metric,.compareRun{
   min-width:0;position:relative;border-radius:0;padding:6px 2cqw;text-align:left;
@@ -45,7 +45,7 @@
 .metric{display:grid;grid-template-rows:auto 1fr;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center}
 .metric:nth-child(2),.metric:nth-child(5){--ink:var(--blue)}
 .metric:nth-child(3),.metric:nth-child(7){--ink:var(--coral)}
-.metric:first-child{grid-row:1/3;border-right:1px solid var(--line);grid-template-rows:auto auto 1fr;align-content:start}
+.metric:first-child{grid-row:1/3;grid-template-rows:auto auto 1fr;align-content:start}
 .metricLabel{grid-column:1/-1;display:flex;gap:6px;align-items:center;color:var(--muted);font-size:clamp(11px,1.2cqw,14px);line-height:1.4;font-weight:600}
 .metricLabel svg.lucide{width:15px;height:15px;color:var(--ink)}
 .value{font:730 clamp(19px,2.2cqw,30px)/1.15 Manrope,sans-serif;letter-spacing:-.04em;white-space:nowrap}
@@ -71,7 +71,7 @@
   .compareRun{font-size:11px;gap:3px}
 }
 @media(max-height:865px) and (min-width:901px){
-  .dashboard aside{--space:13px;--row:32px;padding-bottom:14px}
+  .dashboard aside{--space:15px;--row:34px;padding-bottom:14px}
   .scenario .select{margin-top:5px}
   .scenario .select span{font-size:25px}
   .scenarioArt{max-height:48px;right:14px}
@@ -80,9 +80,8 @@
 }
 @media(max-width:900px){
   .dashboard{grid-template-columns:100%;grid-template-rows:clamp(460px,67dvh,675px) auto auto;grid-template-areas:"map" "stats" "rail";height:auto;min-height:0}
-  .dashboard aside{border:0;overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:34px;--space:20px;--row:41px}
+  .dashboard aside{border:0;overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:34px;--space:26px;--row:46px}
   .collapse{display:none}
-  .metrics{border-bottom:1px solid var(--line)}
   .scenarioArt{max-height:64px;right:0}
 }
 @media(max-width:680px){

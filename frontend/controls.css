@@ -1,10 +1,8 @@
 /* Keep the controls and the live readout on one continuous surface. */
 .settings h2,.status h2{font-size:17px;font-weight:720;letter-spacing:-.025em;line-height:1.3}
-.settings h2,.status,.pedestrian{border-top:1px solid var(--line);padding-top:var(--space);margin-top:calc(.7 * var(--space))}
+.settings h2,.status,.pedestrian{padding-top:var(--space);margin-top:calc(.7 * var(--space))}
 .layoutRow{display:grid;grid-template-columns:1fr 1.15fr;gap:24px}
 .geometryField,.demand label{min-width:0;display:block;font-size:12px;color:var(--muted)}
-.geometryField{border-bottom:1px solid #344047}
-.geometryField:focus-within{border-color:var(--accent)}
 .roadChoice,.laneCount,.demand summary,.seedBox,.tuneRow,.timing,.option,.countdown,.siteRow,.turnStatus,.fleet,.watch,.watch label,.lamp{
   display:flex;align-items:center;gap:9px
 }
@@ -28,7 +26,7 @@
 .laneCount output{font:500 20px var(--mono)}
 .demand summary{
   list-style:none;cursor:pointer;min-height:calc(var(--row) + 5px);font-size:13px;
-  font-weight:600;margin-top:6px
+  font-weight:600;margin-top:12px
 }
 .demand summary::-webkit-details-marker{display:none}
 .demand summary:hover,.demand summary:hover svg,.resetDemand,.editMap,.siteRow button{color:var(--accent)}
@@ -53,13 +51,10 @@
 .rangeField input{width:100%;height:32px;margin:0;appearance:none;background:linear-gradient(90deg,var(--accent) var(--percent),#35414b var(--percent)) center/100% 3px no-repeat}
 .rangeField input::-webkit-slider-thumb{appearance:none;width:9px;height:17px;border-radius:2px;background:var(--accent)}
 .rangeField input::-moz-range-thumb{width:9px;height:17px;border:0;border-radius:2px;background:var(--accent)}
-.seedBox{border-bottom:1px solid var(--line);gap:3px;height:32px}
+.seedBox{gap:3px;height:32px}
 .seedBox input{cursor:text;width:100%;border:0;background:none;color:var(--fg);font:500 13px var(--mono)}
 .seedBox button{padding:5px;color:var(--accent)}
-.seedBox:focus-within{border-color:var(--accent)}
-.timing{position:relative;gap:0;margin:5px 0 9px;border-bottom:1px solid #324048}
-.timing:after{content:"";position:absolute;bottom:-1px;height:2px;width:50%;background:var(--accent);transition:transform .38s var(--ease)}
-.timing[data-mode="1"]:after{transform:translateX(100%)}
+.timing{position:relative;gap:0;margin:12px 0 14px}
 .timing button{flex:1;height:clamp(36px,4.6vh,48px);border-radius:0;color:var(--muted);font-weight:700}
 .timing button[aria-pressed=true]{color:var(--accent)}
 .timing button:hover{background:#76edc608}
@@ -79,7 +74,7 @@
 .option[aria-checked=true] i svg{transform:scale(1)}
 .modeNote,.networkInfo{display:block;color:var(--muted);margin:0 0 6px;font-size:12px;line-height:1.5}
 .networkInfo{margin-top:8px}
-.status{display:flex;flex-direction:column;gap:clamp(8px,1vh,15px)}
+.status{display:flex;flex-direction:column;gap:clamp(12px,1.5vh,20px)}
 .countdown{margin-left:auto;letter-spacing:0;font:500 14px var(--mono);color:var(--accent);gap:6px}
 .countdown svg.lucide{width:15px;height:15px}
 .queues{display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);align-items:center;gap:clamp(12px,1.3vw,27px)}
@@ -87,7 +82,7 @@
 .junctionPlan text{font:500 14px var(--mono);fill:var(--signal)}
 .junctionPlan .highlight text{fill:#fff}
 .queueTable{line-height:1.2}
-.queueTable>div{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;gap:4px;min-height:clamp(21px,2.65vh,29px)}
+.queueTable>div{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;gap:4px;min-height:clamp(24px,3vh,34px)}
 .queueTable>div:first-child{color:var(--muted);font-size:11px;min-height:18px;margin-bottom:2px}
 .queueTable>div>:last-child{text-align:right}
 .queueTable>div[data-light] span{color:var(--signal);font-size:12px;text-transform:capitalize}
@@ -120,8 +115,8 @@
 .siteCaption,.networkInfo{font-size:12px}
 .editMap{align-self:flex-start}
 @media(max-height:865px) and (min-width:901px){
-  .status{gap:6px}
-  .timing{margin:3px 0 6px}
+  .status{gap:8px}
+  .timing{margin:7px 0 8px}
   .timing button{height:34px}
   .roadChoice,.laneCount{height:36px}
   .queueTable>div{min-height:20px}

@@ -1,8 +1,8 @@
-.comparison .heading{padding-block:clamp(30px,5.8vh,72px);border-bottom:1px solid var(--line)}
+.comparison .heading{padding-block:clamp(30px,5.8vh,72px)}
 .kicker{color:var(--accent);margin-bottom:13px;overflow-wrap:anywhere}
 .comparison .heading .primary{flex:none}
 .results{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(495px,1fr);gap:var(--gap)}
-.chart{padding:var(--gap) var(--gap) 62px 0;border-right:1px solid var(--line)}
+.chart{padding:var(--gap) var(--gap) 62px 0}
 .chartHeader{justify-content:space-between;gap:12px}
 .chartHeader select{font-size:clamp(15px,1.4vw,20px);padding-right:31px;letter-spacing:-.02em;height:42px}
 .chartHeader .select svg.lucide{color:var(--accent)}
@@ -19,7 +19,7 @@
 .chartBody input,.chartBody svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .chartBody input{opacity:0;cursor:crosshair;margin:0;touch-action:pan-y}
 .chartBody:has(input:focus-visible){outline:1px solid var(--accent);outline-offset:6px}
-.gridline{position:absolute;width:100%;border-top:1px dashed #303c46}
+.gridline{position:absolute;width:100%;border-top:1px dashed #ffffff0d}
 .gridline span{position:absolute;right:calc(100% + 10px);transform:translateY(-50%)}
 .axis{position:absolute;inset:calc(100% + 12px) -15px auto;display:flex;justify-content:space-between}
 .cursor{position:absolute;height:100%;border-left:1px dashed #cedbf6a8}
@@ -29,20 +29,20 @@
 .table{min-width:0;padding:var(--gap) 0}
 .table h2{height:36px;margin-bottom:18px}
 table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}
-td,th{padding:14px 8px;font-weight:600}
-th{color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}
-td{font:500 13px var(--mono);border-bottom:1px solid var(--line)}
+td,th{padding:17px 8px;font-weight:600}
+th{color:var(--muted);font-size:12px}
+td{font:500 13px var(--mono)}
 td:first-child,th:first-child{text-align:left;padding-left:0}
 td:last-child,th:last-child{padding-right:0}
 .table td:first-child{padding-block:0}
-.table td button{width:100%;min-height:48px;justify-content:flex-start;text-align:left;font:600 13px Manrope,sans-serif}
+.table td button{width:100%;min-height:58px;justify-content:flex-start;text-align:left;font:600 13px Manrope,sans-serif}
 .table td small{font-size:11px;color:var(--quiet)}
 .table td svg{color:var(--muted)}
 .table tr.selected button,.table tr.selected svg{color:var(--accent)}
 .table tr:last-child td{border-bottom:0}
 .table tr.selected{background:linear-gradient(90deg,#ffcc6612,transparent)}
 .table tbody tr:hover{background:#ffffff06}
-.table tr.selected button{padding-left:8px;box-shadow:inset 2px 0 var(--accent);border-radius:0}
+.table tr.selected button{padding-left:8px;border-radius:0}
 .table td.reading{position:relative;--series:var(--accent)}
 .table td.reading+.reading{--series:var(--coral)}
 .reading:after{
@@ -51,7 +51,7 @@ td:last-child,th:last-child{padding-right:0}
 }
 .table th:nth-child(2){color:var(--accent)}
 .table th:nth-child(3){color:var(--coral)}
-.reportNote{padding:19px 0 35px;margin:0;border-top:1px solid var(--line);font-size:13px}
+.reportNote{padding:32px 0 42px;margin:0;font-size:13px}
 dialog{
   border:1px solid #38454c;border-radius:4px;padding:28px;width:min(575px,94vw);max-width:94vw;
   background:var(--rail);color:var(--fg);box-shadow:0 20px 90px #0005;scrollbar-width:thin
@@ -59,7 +59,7 @@ dialog{
 dialog::backdrop{background:#02070b9c;backdrop-filter:blur(6px)}
 dialog h2{
   position:sticky;top:-2px;z-index:1;justify-content:space-between;gap:8px;letter-spacing:-.03em;
-  padding-bottom:14px;border-bottom:1px solid var(--line);background:var(--rail)
+  padding-bottom:14px;background:var(--rail)
 }
 dialog h3{font-size:17px}
 dialog small{font-size:12px}
@@ -79,12 +79,12 @@ dialog h2 button{width:32px;height:32px;color:var(--muted);flex:none}
 .turnGrid .green{color:var(--go)}.turnGrid .amber{color:var(--amber)}
 @media(max-width:1110px){
   .results{grid-template-columns:100%;gap:0}
-  .chart{border-right:0;border-bottom:1px solid var(--line)}
+  .chart{border-right:0}
   .legend{gap:70px}
   .table{padding-top:24px}
 }
 @media(max-width:680px){
-  .comparison .heading{gap:12px;padding-block:22px}
+  .comparison .heading{gap:20px;padding-block:30px}
   .comparison .heading p{font-size:12px}
   .chart{padding:22px 0 45px}
   .chartBody{height:172px;margin:25px 14px 0 45px;font-size:9px}
@@ -93,7 +93,7 @@ dialog h2 button{width:32px;height:32px;color:var(--muted);flex:none}
   .chartHeader time{gap:4px}
   .table h2{font-size:19px;margin-bottom:5px}
   .reportNote{font-size:12px}
-  .table td button{white-space:normal;min-height:44px;gap:3px;flex-wrap:wrap;align-content:center}
+  .table td button{white-space:normal;min-height:52px;gap:3px;flex-wrap:wrap;align-content:center}
   .table th,.table td,.table td button{font-size:11px}
   .table th,.table td{padding-inline:4px}
   .table td.reading:after{right:4px;width:calc((100% - 8px)*var(--fraction))}

@@ -1,12 +1,12 @@
-.studio .heading{border-bottom:1px solid var(--line);padding-block:clamp(18px,3vh,40px)}
+.studio .heading{padding-block:clamp(26px,4.5vh,56px)}
 .studio .workspace{display:grid;grid-template-columns:minmax(0,1fr) var(--side);align-items:start}
 .studio .actions button{gap:7px}
 .plan{min-width:0;padding-right:var(--gap)}
 .tools,.planHint,.mapName,.savedMap{display:flex;align-items:center;gap:9px}
-.tools{height:var(--panel-head);flex:none}
+.tools{height:var(--panel-head);margin-bottom:12px;flex:none}
 .tools button,.mapName button{padding:0 11px;height:34px;font-size:13px}
-.tools button[aria-pressed]{border-radius:0;border-bottom:2px solid transparent;color:var(--muted);height:40px}
-.tools button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--accent)}
+.tools button[aria-pressed]{border-radius:0;color:var(--muted);height:40px}
+.tools button[aria-pressed=true]{color:var(--accent)}
 .tools button:not([aria-pressed]){padding:0;width:34px}
 .tools button:nth-child(3){margin-left:10px}
 .tools button[title="Delete selection"]:enabled:hover,.savedMap button:last-child:hover{border-color:var(--coral);color:var(--coral)}
@@ -32,10 +32,10 @@
 .board svg.drawing,.board svg.drawing *{cursor:crosshair}
 .planHint{padding:16px 0;line-height:1.55;font-size:13px;color:var(--muted)}
 .planHint svg,.presets h2 button,.inspector>button,.mapName button,.studio h2 svg{color:var(--accent)}
-.studio aside{overflow:visible;padding:0 0 38px var(--gap);border-left:1px solid var(--line);min-width:0}
+.studio aside{overflow:visible;padding:0 0 38px var(--gap);min-width:0}
 .studio aside>section{display:grid;min-width:0}
-.inspector{gap:14px}
-.inspector h2{height:var(--panel-head);margin-bottom:-14px}
+.inspector{gap:22px}
+.inspector h2{height:var(--panel-head);margin-bottom:-12px}
 .inspector label,.inspector p{color:var(--muted);font-size:13px}
 .inspector input{cursor:text;padding-right:1px;font-size:16px}
 .inspector .select,.mapName{margin-top:-10px}
@@ -46,16 +46,15 @@
 }
 .mapName button:hover,.inspector>button:hover,.presets h2 button:hover{background:#ffcc6622}
 .studioNote{margin-top:0}
-.presets{border-top:1px solid var(--line);padding-top:24px;margin-top:22px}
+.presets{padding-top:24px;margin-top:22px}
 .presets h2{margin-bottom:9px}
 .presets h2 button{font-family:Manrope,sans-serif;margin-left:auto;font-size:12px;letter-spacing:0;gap:6px}
-.presets>button{border-bottom:1px solid var(--line);border-radius:0;padding:14px 0;text-align:left;justify-content:start;gap:14px;font-size:14px}
+.presets>button{border-radius:0;padding:19px 0;text-align:left;justify-content:start;gap:22px;font-size:14px}
 .presets>button:hover,.presets>button[aria-pressed=true]{
   color:var(--accent);background:linear-gradient(90deg,transparent,#ffcc660d,transparent)
 }
 .presets>button:hover>svg:first-child{transform:translateX(3px)}
 .presets>button>svg{transition:transform .3s var(--ease)}
-.savedMap{border-bottom:1px solid var(--line)}
 .savedMap button:last-child{padding-inline:8px;color:var(--muted)}
 .presets>button small{display:block;margin-top:4px;font-size:12px}
 .presets>button svg:last-child,.savedMap button:last-child{margin-left:auto}
@@ -85,7 +84,7 @@
   .board>svg{min-height:243px}
   .board circle[data-vertex]{r:26px}
   .studio aside{grid-template-columns:100%}
-  .presets{border-top:1px solid var(--line);padding-top:19px}
+  .presets{padding-top:19px}
   .studio .inspector select,.mapName input{height:42px}
 }
 @media(max-width:370px){

@@ -25,10 +25,10 @@
   --glass:#101115e6;
   --mono:"IBM Plex Mono",monospace;
   --ease:cubic-bezier(.19,1,.22,1);
-  --bar:66px;
+  --bar:76px;
   --side:clamp(316px,24.4vw,395px);
   --pad:clamp(20px,1.72vw,32px);
-  --gap:clamp(18px,2.45vw,46px);
+  --gap:clamp(24px,3vw,58px);
   --panel-head:72px;
   color:var(--fg);
   background:var(--bg);
@@ -66,19 +66,17 @@ small{color:var(--muted);font-size:11px;font-weight:550}
 .backdrop pre:last-child{bottom:-46em;right:-44em;transform:rotate(26deg)}
 header,main{position:relative}
 header,.brand,nav,.utilities,.connection,.heading,.actions,.chartHeader,.chartHeader>div{display:flex;align-items:center}
-header{height:var(--bar);background:#101115;border-bottom:1px solid var(--line);gap:var(--gap);padding:0 var(--pad)}
+header{height:var(--bar);gap:var(--gap);padding:0 var(--pad)}
 .brand{gap:15px;white-space:nowrap;font-size:18px;letter-spacing:-.05em;font-weight:750}
 .brand img{width:76px;height:auto;animation:reveal .8s var(--ease)}
-.brand span{border-left:1px solid var(--line);padding-left:15px;line-height:22px}
+.brand span{line-height:22px}
 @keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 nav{height:100%;gap:clamp(14px,2.3vw,40px);margin-left:max(0px,calc(var(--side) - 203px - var(--gap)))}
-nav button{height:100%;position:relative;color:var(--muted);font-size:14px;border-radius:0;white-space:nowrap}
-nav button[aria-current]{color:var(--fg);font-weight:720}
+nav button{height:36px;position:relative;color:var(--muted);font-size:14px;border-radius:0;white-space:nowrap}
+nav button[aria-current]{color:var(--accent);font-weight:720}
 nav button[aria-current] svg{color:var(--accent)}
-nav button:after{content:"";position:absolute;bottom:-1px;height:2px;left:0;right:0;transform-origin:left;transform:scaleX(0);transition:transform .5s var(--ease);background:var(--accent)}
-nav button[aria-current]:after,nav button:hover:after{transform:scaleX(1)}
-nav button:not([aria-current]):after{background:#354349}
-.utilities{margin-left:auto;gap:14px;white-space:nowrap}
+nav button:focus-visible{outline:0;text-decoration:underline;text-underline-offset:6px}
+.utilities{margin-left:auto;gap:18px;white-space:nowrap}
 .connection{font:500 11px var(--mono);color:var(--muted);letter-spacing:.015em;gap:7px}
 .connection svg.lucide{width:14px;height:14px}
 .secondary,.help,dialog h2 button,.tools button:not([aria-pressed]){
@@ -105,12 +103,12 @@ nav button:not([aria-current]):after{background:#354349}
 .select>svg.lucide:last-child{left:auto;right:4px;width:15px;height:15px}
 .roadChoice select,.watch select{appearance:none}
 .select select,.inspector input{
-  appearance:none;background:none;border:0;border-bottom:1px solid #41515b;border-radius:0;
+  appearance:none;background:none;border:0;border-radius:0;
   padding:0 23px 0 1px;height:37px;width:100%;font-size:14px;color:var(--fg);font-weight:650;
   transition:border-color .2s,color .2s;text-overflow:ellipsis
 }
 .select>svg+select{padding-left:26px}
-.select select:hover,.inspector input:hover,.select select:focus,.inspector input:focus{border-color:var(--accent)}
+.select select:hover,.inspector input:hover{color:var(--accent)}
 .select:hover>svg.lucide{color:var(--accent)}
 option,optgroup{background:var(--rail);color:var(--fg);font:600 14px Manrope,sans-serif}
 
@@ -126,7 +124,7 @@ option,optgroup{background:var(--rail);color:var(--fg);font:600 14px Manrope,san
       min-width:max(160px,anchor-size(width));max-width:min(380px,95vw);scrollbar-width:thin
     }
     optgroup{background:none;color:var(--muted);font-size:12px;padding:6px 0 0}
-    optgroup+optgroup{border-top:1px solid var(--line);margin-top:4px}
+    optgroup+optgroup{margin-top:12px}
     option,option:checked{
       cursor:pointer;display:flex;gap:12px;align-items:center;justify-content:space-between;
       border-radius:3px;background:transparent;padding:9px 12px;min-height:35px;
