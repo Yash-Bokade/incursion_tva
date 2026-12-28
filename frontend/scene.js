@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lightMaterial} from './lighting'
 
 export const tau=Math.PI*2
 const pick=(a,i)=>a[i%a.length]
@@ -14,6 +15,9 @@ export class Parts {
     this.dynamic=dynamic
     this.shapes={
       box:new T.BoxGeometry(),
+      lamp:new T.BoxGeometry(),
+      pool:new T.PlaneGeometry().rotateX(-Math.PI/2),
+      beam:new T.PlaneGeometry().rotateX(-Math.PI/2),
       ball:new T.DodecahedronGeometry(.5,0),
       pole:new T.CylinderGeometry(.5,.5,1,10),
       roof:new T.CylinderGeometry(.38,.51,1,4,1,false,Math.PI/4).scale(1.39,1,1.39),
@@ -35,10 +39,16 @@ export class Parts {
   part(shape,x,y,z,w,h,d,col,rx=0,ry=0,rz=0){
     let b=this.batches[shape]
     if(!b){
-      const mesh=new T.InstancedMesh(this.shapes[shape],this.material,this.dynamic?5500:14000)
+      const glow=shape==='pool'||shape==='beam'
+      const mat=glow||shape==='lamp'?lightMaterial(shape):this.material
+      const mesh=new T.InstancedMesh(this.shapes[shape],mat,this.dynamic?5500:14000)
+      if(glow){
+        mesh.userData.glow=true
+        mat.opacity=this.scene.userData.twilight??1
+      }
       mesh.count=0
       mesh.frustumCulled=false
-      mesh.castShadow=mesh.receiveShadow=true
+      mesh.castShadow=mesh.receiveShadow=mat===this.material
       this.scene.add(mesh)
       b=this.batches[shape]=mesh
     }
@@ -52,6 +62,9 @@ export class Parts {
     b.setColorAt(b.count++,this.cache.get(col))
   }
   box(...args){this.part('box',...args)}
+  lamp(...args){this.part('lamp',...args)}
+  pool(x,y,z,w,d,color){this.part('pool',x,y,z,w,1,d,color)}
+  beam(x,z,w,d,color){this.part('beam',x,.064,z,w,1,d,color)}
   pole(...args){this.part('pole',...args)}
   ball(...args){this.part('ball',...args)}
   end(){
@@ -74,7 +87,7 @@ export function ground(ways,lanes,stop,extent){
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
   }
   const disk=(x,y,r,c)=>{ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=c;ctx.fill()}
-  const paint='#f3f0dd'
+  const paint='#fbfaf0'
   rect(-extent/2,-extent/2,extent,extent,'#9cb772')
   function repeat(fn){
     for(let i=0;i<ways;i++){ctx.save();ctx.rotate(i*tau/ways);fn(i);ctx.restore()}
@@ -89,7 +102,7 @@ export function ground(ways,lanes,stop,extent){
       line(s*(w+1.5),-extent,s*(w+1.5),0,.05,'#b6ac9e')
     }
   })
-  const asphalt='#414753'
+  const asphalt='#384352'
   repeat(()=>rect(-w,-extent,2*w,extent,asphalt))
   disk(0,0,w/Math.sin(Math.PI/ways)+.2,asphalt)
   repeat(()=>{
@@ -177,14 +190,21 @@ export function building(p,x,z,width,depth,levels,index){
       const y=k*3.15+1.55
       for(let j=0;j<3;j++){
         const dx=x+(j-1)*width*.296
-        p.box(dx,y,z+side*depth/2,width*.21,1.65,.11,0x416378)
+        const warm=(index*17+k*13+j*19+side*7)%9
+        if(warm===0||warm===2||warm===5){
+          p.lamp(dx,y,z+side*depth/2,width*.21,1.65,.11,warm===0?0xffe8ac:0xffb163)
+        }else p.box(dx,y,z+side*depth/2,width*.21,1.65,.11,0x355373)
         p.box(dx,y+.53,z+side*(depth/2+.08),width*.21,.39,.08,0x89b1bd)
       }
       p.box(x,y+.98,z+side*(depth/2+.22),width+.12,.16,.64,k===0?trim:0xf2f1e6)
       p.box(x+side*width/2,y,z,.13,1.56,depth*.75,0x597689)
-      for(let j=-1;j<2;j++)p.box(x+side*(width/2+.08),y,z+j*depth*.24,.15,1.65,.28,facade)
+      for(let j=-1;j<2;j++){
+        p.box(x+side*(width/2+.08),y,z+j*depth*.24,.15,1.65,.28,facade)
+        if((index+k*5+j+side)%4===0)p.lamp(x+side*(width/2+.08),y,z+(j-.5)*depth*.24,.16,1.45,depth*.194,0xffc67d)
+      }
     }
   }
+  p.pool(x,.04,z+depth/2+1,width*1.45,8,0x99562c)
   for(let j=0;j<10;j++)p.box(x+width*(j-4.5)/10,2.62,z+depth/2+.78,width*.10,.2,1.65,j%2?trim:0xffedd2,.21)
 }
 
@@ -212,7 +232,9 @@ export function street(scene,ways,lanes){
           const post=s*(w+.68)
           p.pole(post,3.42,-y+4,.14,6.85,.14,0x46546a)
           p.box(post-s*.8,6.83,-y+4,1.8,.13,.14,0x546174)
-          p.box(post-s*1.73,6.76,-y+4,.92,.2,.42,0xe1e8ee)
+          p.lamp(post-s*1.73,6.76,-y+4,.92,.2,.42,0xffefb9)
+          p.pool(post-s*1.73,6.94,-y+4,3.2,3.2,0xf6b460)
+          p.pool(post-s*2,.045,-y+4,17,19,0xbb7741)
         }
       }
     }
@@ -261,13 +283,22 @@ export function signals(p,ways,w,stop,frame){
   for(let i=0;i<ways;i++){
     p.at(0,0,i*tau/ways)
     const pitch=w/(ways-1)
+    const arm=String.fromCharCode(65+i)
+    const active=frame?.routes?.some(r=>r[0]===arm)
+    const tint=!active?0xd01814:frame.phase==='amber'?0xff9508:0x08c882
+    p.pool(w*.5,.052,-stop-1.4,w*1.75,9,!active?0x600e0b:frame.phase==='amber'?0x79430e:0x095c43)
     for(let k=1;k<ways;k++){
       const route=String.fromCharCode(65+i,65+(i+k)%ways)
       const phase=frame?.routes?.includes(route)?frame.phase:'red'
       const lamp=phase==='green'?2:phase==='amber'?1:0
       for(let j=0;j<3;j++){
         const on=lamp===j, r=on ? .61 : .46
-        p.ball(w-(k-.5)*pitch,5.71-.64*j,-stop-.45,r*Math.min(1,pitch/1.04),r,.88,on?[0xff3529,0xffc224,0x21ff8b][j]:0x111c29)
+        const x=w-(k-.5)*pitch
+        if(on){
+          p.lamp(x,6.05,-stop-.45,r*Math.min(1,pitch/1.04),.17,.7,[0xff4d41,0xffc224,0x43ffae][j])
+          p.pool(x,6.17,-stop-.45,2.65,2.65,tint)
+        }
+        p.ball(x,5.71-.64*j,-stop-.45,r*Math.min(1,pitch/1.04),r,.88,on?[0xff3529,0xffc224,0x21ff8b][j]:0x111c29)
       }
     }
   }
@@ -292,7 +323,7 @@ function vehicle(p,kind,id,blink=0){
     p.ball(0,1.18,.07,.63,.83,.61,pick(paint,id),-.28)
     p.ball(0,1.73,-.1,.52,.54,.54,tire)
     p.box(0,1.69,-.3,.39,.16,.11,0x547595)
-    p.box(0,.77,-.86,.24,.23,.07,0xfff3bf)
+    p.lamp(0,.77,-.86,.24,.23,.07,0xfff3bf)
     return
   }
   if(kind==='ambulance'){
@@ -309,8 +340,8 @@ function vehicle(p,kind,id,blink=0){
     p.box(.38,2.41,-.3,.52,.18,.26,blink?0x365278:0x2b7bff)
     wheels(p,w,l,.38)
     for(const s of [-1,1]){
-      p.box(s*w*.34,.79,-l/2,w*.24,.17,.09,0xfff4cc)
-      p.box(s*w*.34,.81,l/2,w*.24,.19,.09,0xf22d28)
+      p.lamp(s*w*.34,.79,-l/2,w*.24,.17,.1,0xfff4cc)
+      p.lamp(s*w*.34,.81,l/2,w*.24,.19,.1,0xff5035)
     }
     return
   }
@@ -325,8 +356,8 @@ function vehicle(p,kind,id,blink=0){
     p.box(.52,2.92,-2.2,.44,.22,.28,blink?0xffaa22:0xff2e2a)
     wheels(p,w,l,.46)
     for(const s of [-1,1]){
-      p.box(s*w*.34,.79,-l/2,w*.24,.17,.09,0xfff4cc)
-      p.box(s*w*.34,.81,l/2,w*.24,.19,.09,0xf22d28)
+      p.lamp(s*w*.34,.79,-l/2,w*.24,.17,.1,0xfff4cc)
+      p.lamp(s*w*.34,.81,l/2,w*.24,.19,.1,0xff5035)
     }
     return
   }
@@ -358,8 +389,8 @@ function vehicle(p,kind,id,blink=0){
     wheels(p,w,l,.34)
   }
   for(const s of [-1,1]){
-    p.box(s*w*.34,.79,-l/2,w*.24,.17,.09,0xfff4cc)
-    p.box(s*w*.34,.81,l/2,w*.24,.19,.09,0xf22d28)
+    p.lamp(s*w*.34,.79,-l/2,w*.24,.17,.1,0xfff4cc)
+    p.lamp(s*w*.34,.81,l/2,w*.24,.19,.1,0xff5035)
   }
 }
 
@@ -374,6 +405,16 @@ export function traffic(p,frame,targets,t,radius){
     const pz=-y-(b[4]-y)*frac+half*Math.cos(angle)
     if(Math.abs(px)>radius || Math.abs(pz)>radius)continue
     p.at(px,pz,angle)
+    const bike=kind==='motorcycle',wide=kind==='bus'||kind==='fire'
+    const spread=bike?0:wide?.86:kind==='auto'?.49:.63
+    const beam=bike?3.9:5.5
+    for(const side of bike?[0]:[-1,1]){
+      p.beam(side*spread,-half-beam/2,2.8,beam,0x978c69)
+      p.pool(side*spread,.09,half,1.85,2.55,0xed2413)
+    }
+    if(kind==='ambulance'||kind==='fire'){
+      p.pool(0,kind==='fire'?3.12:2.59,kind==='fire'?-2.2:-.3,4.4,4.4,blink?0xff2216:0x1574ff)
+    }
     vehicle(p,kind,id,blink)
   }
 }

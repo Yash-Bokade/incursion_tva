@@ -6,7 +6,8 @@ export function useMotion(route){
   useLayoutEffect(()=>{
     if(reduced())return
     const context=gsap.context(()=>{
-      gsap.from('main .heading, main .workspace > aside > section, main .metric, main .table, main .chart',{
+      const items=document.querySelectorAll('main .heading, main aside > section, main .metric, main .table, main .chart')
+      if(items.length)gsap.from(items,{
         opacity:0,y:10,duration:.48,stagger:.045,ease:'power2.out',clearProps:'opacity,transform'
       })
     })
@@ -25,21 +26,21 @@ export function useExpansion(expanded){
   useLayoutEffect(()=>{
     const host=slot.current
     if(!host)return
-    const card=host.firstElementChild
-    if(!expanded&&!card.classList.contains('full'))return
+    const player=host.firstElementChild
+    if(!expanded&&!player.classList.contains('full'))return
     const rect=node=>{
       const {top,left,width,height}=node.getBoundingClientRect()
       return {top,left,width,height}
     }
-    const start=rect(card)
+    const start=rect(player)
     animation.current?.kill()
-    card.classList.add('full')
-    gsap.set(card,{clearProps:'top,left,width,height'})
-    const end=rect(expanded?card:host)
-    animation.current=gsap.fromTo(card,start,{...end,duration:reduced()?0:.65,ease:'power3.inOut',
+    player.classList.add('full')
+    gsap.set(player,{clearProps:'top,left,width,height'})
+    const end=rect(expanded?player:host)
+    animation.current=gsap.fromTo(player,start,{...end,duration:reduced()?0:.65,ease:'power3.inOut',
       onComplete(){
-        card.classList.toggle('full',expanded)
-        gsap.set(card,{clearProps:'top,left,width,height'})
+        player.classList.toggle('full',expanded)
+        gsap.set(player,{clearProps:'top,left,width,height'})
       }
     })
     return ()=>animation.current?.kill()

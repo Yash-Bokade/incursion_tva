@@ -1,13 +1,14 @@
 import React,{useState} from 'react'
-import {Activity,Focus,MapPinned} from 'lucide-react'
+import Queues from './Queues'
+import {Focus,MapPinned,Clock3} from 'lucide-react'
 
 export default function CustomSignals({net,frame,focus}){
   const [index,setIndex]=useState(0)
   const node=net.sites[index]||net.sites[0]
   const site=frame?.sites?.[node?.site]
   return <section className="status customStatus">
-    <h2><Activity/>Signal status
-      {site&&<span className="countdown">{site.left}s</span>}
+    <h2>Signal status
+      {site&&<span className="countdown"><Clock3/>{site.left}s</span>}
     </h2>
     {node?<><div className="siteRow">
       <select aria-label="Signalized junction" value={node.site} onChange={e=>{
@@ -18,12 +19,7 @@ export default function CustomSignals({net,frame,focus}){
       </select>
       <button title="Zoom to junction" onClick={()=>focus({node})}><Focus/>Focus</button>
     </div>
-    <div className="lights" aria-label="Waiting by approach">
-      {node.arms.map(e=><div key={e.tag}>
-        <b data-light={frame?.signals?.[e.light]||'red'}>{e.tag}</b>
-        <span>{frame?.queues[e.tag]??'–'}</span>
-      </div>)}
-    </div>
+    <Queues rows={node.arms.map(e=>({tag:e.tag,light:frame?.signals[e.light]||'red',value:frame?.queues[e.tag]}))}/>
     <div className="siteCaption">{site?.phase==='red'?'All red · clearing intersection':
       site?node.arms[site.index].tag+' · '+site.phase+(site.emergency?' · Emergency priority':site.jump?' · priority':''):'Preparing signals'}
       <small>Vehicles waiting</small>

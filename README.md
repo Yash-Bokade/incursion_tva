@@ -8,9 +8,10 @@ And yeah, roads here in India don’t always meet at 90°. Draw the junction you
 
 ## Try it
 
-- **Simulation settings → Emergency priority**. It’s right below Adaptive / Fixed-time. Hit Play to follow the first ambulance. Pick **04:49** under the map for the fire engine. Same traffic, different signals. Check **Comparison → Emergency wait** to see what changed.
+- Click **Office rush** to switch scenarios. Try dusk, then hit the sun icon for daylight. Space pauses the run. The arrow keys jump five seconds when the page has focus.
+- **Simulation settings → Emergency priority**. It’s right below Adaptive / Fixed-time. Hit Play to follow the first ambulance. Pick **04:49** under the map for the fire engine. Same traffic, different signals. Hit **Emergency wait** under the map, then move across the chart to compare both plans at the same second.
 - **Map Studio → New map**. Draw a road, then cross it with another. You’ll get traffic lights. Join two segments end to end and you get a bend. Select the joint to add a light, or pick a crossing to make a roundabout.
-- Hit **Run in 3D**. Try **Skewed corridor**, pick junction 2 and hit **Focus**. Drag to orbit, scroll to zoom, click **3D view** to look straight down. Save keeps a map in this browser. Export JSON to take it with you.
+- Hit **Run in 3D**. Try **Skewed corridor**, pick junction 2 and hit **Focus**. Drag to orbit, scroll to zoom, hit **Top view** to look straight down. Save keeps a map in this browser. Export JSON to take it with you.
 - Try **4-way / 3 lanes / Office rush**. Check **Turn details** at 01:55, then jump to 03:43. The priority rule needs more than 10 stopped vehicles and at least 1.75× the second-largest queue.
 
 ## Run it on your machine

@@ -3,7 +3,7 @@ import {Parts,tree,building,tau} from './scene'
 import {offset} from './network'
 import {projection,distance} from './roads'
 
-const asphalt='#404951',ivory='#faf3db'
+const asphalt='#384352',ivory='#faf3db'
 const physical=net=>net.edges.filter(e=>e.id%2===0)
 function hull(points){
   const sorted=points.sort((a,b)=>a[0]-b[0]||a[1]-b[1])
@@ -108,6 +108,18 @@ export function buildCity(scene,net,texture){
     const [x,z]=blocks[Math.floor(i*Math.max(1,blocks.length/145))]
     building(p,x,z,10+rand()*2,10,1+Math.floor(rand()*3),i)
   }
+  for(const e of edges){
+    p.at(...e.a.p,e.angle)
+    for(let s=e.start+8;s<e.len-e.end-2;s+=22){
+      for(const side of [-1,1]){
+        p.pole(side*(e.w+.75),3.1,-s,.18,6.2,.18,0x36495c)
+        p.box(side*e.w,6.18,-s,1.65,.15,.18,0x36495c)
+        p.lamp(side*(e.w-.9),6.18,-s,1,.2,.47,0xffe1a4)
+        p.pool(side*(e.w-1.5),.045,-s,16,18,0xb47139)
+      }
+    }
+  }
+  p.at(0,0)
   for(const n of rings)tree(p,...n.p,1.1,n.i)
   for(const e of net.lights){
     p.at(...e.pos,e.angle)
@@ -123,6 +135,10 @@ export function customSignals(p,net,frame){
     p.at(...e.pos,e.angle)
     const state=frame?.signals[e.light]||'red'
     const lamp=state==='green'?2:state==='amber'?1:0
+    const tint=[0xff413a,0xffbb2e,0x4bffb0][lamp]
+    p.lamp(0,6.4,0,.94,.13,.75,tint)
+    p.pool(0,6.5,0,3.5,3.5,tint)
+    p.pool(0,.06,1,9,9,[0x760904,0x7f5008,0x096552][lamp])
     for(let j=0;j<3;j++){
       const r=j===lamp?.83:.6
       p.ball(0,5.79-j*.83,0,r,r,1.06,j===lamp?[0xff3425,0xffba1f,0x20ff81][j]:0x11181e)

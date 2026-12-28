@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113 32" fill="#2d2d2d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113 32" fill="#76f5cf">
   <title>TVA</title>
   <path d="M0 0h33l4 8H0zm13 11h10v21H13z"/>
   <path d="M36 0h11l9 20 9-20h11L61 32H51z"/>
   <path d="M71 32 86 0h11l16 32h-12L91.5 11 82 32Z"/>
-  <path d="m85 32 4-8h5l4 8z" fill="#bb8b23"/>
+  <path d="m85 32 4-8h5l4 8z" fill="#eff5fa"/>
 </svg>

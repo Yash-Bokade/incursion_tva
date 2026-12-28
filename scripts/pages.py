@@ -21,7 +21,7 @@ def render(config):
                  encode((dist / m.group()[1:]).read_bytes()), css)
     index = re.sub(r'<script [^>]+></script>', '', index)
     index = re.sub(r'<link rel="stylesheet" [^>]+>', lambda _: '<style>'+css+'</style>', index)
-    license_text = (dist / 'jetbrains-mono-license.txt').read_text(encoding='utf-8')
+    license_text = (dist / 'font-licenses.txt').read_text(encoding='utf-8')
     index = index.replace('</head>', '<script type="text/plain" id="font-license">' +
                           license_text + '</script></head>')
     index = index.replace('/logo.svg', logo)

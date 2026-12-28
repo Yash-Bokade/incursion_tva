@@ -1,20 +1,29 @@
 import React from 'react'
+import ScenarioArt from './ScenarioArt'
 import {Activity,CarFront,ChevronDown,RadioTower,RotateCcw,Route,Shuffle,Siren,SlidersHorizontal,Timer} from 'lucide-react'
 
 function Switch({icon:Icon,label,note,checked,change}){
   return <button className="switch" role="switch" aria-label={label} aria-checked={checked} onClick={()=>change(!checked)}>
-    <Icon/>{label}<small>{note}</small><span/>
+    <Icon/><span>{label}</span>{note&&<small>{note}</small>}<i/>
   </button>
 }
 
 export default function Settings({net,layouts,choose,ways,lanes,setLanes,profiles,profile,setProfile,mixes,mix,setMix,
   intensity,setIntensity,seed,setSeed,mode,setMode,outage,setOutage,emergency,setEmergency,corridor,setCorridor}){
-  const Icon=profiles[profile][1]
   const defaults=intensity===100&&mix==='balanced'&&seed===27
   const reset=()=>{setIntensity(100);setMix('balanced');setSeed(27)}
   const hasSignals=!net||net.sites.length>0
   return <section className="settings">
-    <h2>Simulation settings</h2>
+    <div className="scenario">
+      <ScenarioArt profile={profile}/>
+      <h1>Simulation settings</h1>
+      <label className="select">
+        <select aria-label="Traffic scenario" value={profile} onChange={e=>setProfile(e.target.value)}>
+          {Object.entries(profiles).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        </select>
+        <span aria-hidden="true">{profiles[profile]}<ChevronDown/></span>
+      </label>
+    </div>
     <div className={net?'customLayout':'layoutRow'}>
       <label>Junction
         <span className="select"><select aria-label="Junction" value={net?'m'+layouts.indexOf(net.map):ways}
@@ -27,17 +36,12 @@ export default function Settings({net,layouts,choose,ways,lanes,setLanes,profile
           </optgroup>
         </select><ChevronDown/></span>
       </label>
-      {!net&&<label>Lanes per direction
-        <span className="select"><select aria-label="Lanes per direction" value={lanes} onChange={e=>setLanes(Number(e.target.value))}>
-          {[1,2,3,4].map(n=><option key={n} value={n}>{n} {n===1?'lane':'lanes'}</option>)}
-        </select><ChevronDown/></span>
-      </label>}
+      {!net&&<div className="laneField">Lanes per direction
+        <div className="lanePicker" role="group" aria-label="Lanes per direction">
+          {[1,2,3,4].map(n=><button key={n} aria-pressed={lanes===n} onClick={()=>setLanes(n)}>{n}</button>)}
+        </div>
+      </div>}
     </div>
-    <label>Traffic scenario
-      <span className="select"><Icon/><select aria-label="Traffic scenario" value={profile} onChange={e=>setProfile(e.target.value)}>
-        {Object.entries(profiles).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}
-      </select><ChevronDown/></span>
-    </label>
     <details className="demand">
       <summary><SlidersHorizontal/>Demand &amp; vehicle mix <small>{intensity}%</small><ChevronDown/></summary>
       <label>Vehicle mix
@@ -64,14 +68,17 @@ export default function Settings({net,layouts,choose,ways,lanes,setLanes,profile
       </div>
       {!defaults&&<button className="resetDemand" onClick={reset}><RotateCcw/>Restore default demand</button>}
     </details>
+    <h2>Signal control</h2>
     <div className="segment" role="group" aria-label="Signal control">
       <button aria-pressed={!mode} onClick={()=>setMode(0)}><Activity/>Adaptive</button>
       <button aria-pressed={!!mode} onClick={()=>setMode(1)}><Timer/>Fixed-time</button>
     </div>
-    <Switch icon={Siren} label="Emergency priority" note="Ambulance & fire" checked={emergency} change={setEmergency}/>
-    {emergency&&(!hasSignals||!!mode)&&<small className="modeNote">{!hasSignals?'Dispatches run without lights on this map.':'Fixed-time uses the same vehicles without preemption.'}</small>}
-    <Switch icon={Route} label="Corridor green wave" note="60 s cycle" checked={corridor} change={setCorridor}/>
-    {!net?<Switch icon={RadioTower} label="Sensor outage" note="02:00–04:00" checked={outage} change={setOutage}/>:
-      <span className="networkInfo">{net.map.roads.length} segments · {net.sites.length} signalized {net.sites.length===1?'junction':'junctions'}</span>}
+    <div className="switches">
+      <Switch icon={Siren} label="Emergency priority" checked={emergency} change={setEmergency}/>
+      {emergency&&(!hasSignals||!!mode)&&<small className="modeNote">{!hasSignals?'Dispatches run without lights on this map.':'Fixed-time uses the same vehicles without preemption.'}</small>}
+      <Switch icon={Route} label="Corridor green wave" note="60 s cycle" checked={corridor} change={setCorridor}/>
+      {!net?<Switch icon={RadioTower} label="Sensor outage" note="02:00–04:00" checked={outage} change={setOutage}/>:
+        <span className="networkInfo">{net.map.roads.length} segments · {net.sites.length} signalized {net.sites.length===1?'junction':'junctions'}</span>}
+    </div>
   </section>
 }

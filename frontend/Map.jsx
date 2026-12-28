@@ -1,7 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {Maximize2,Minimize2,Plus,Minus,RotateCcw,Box,Map as Plan} from 'lucide-react'
+import {Maximize2,Minimize2,Plus,Minus,Scan,Box,Map as Plan,Sun,Moon} from 'lucide-react'
 import * as T from 'three'
 import {gsap} from 'gsap'
+import {lighting} from './lighting'
 import {buildCity,customSignals,planTexture} from './customScene'
 import {arms,exitInfo} from './turns'
 import {Parts,street,signals,traffic,people,tau,ground} from './scene'
@@ -16,28 +17,27 @@ function createView(host,ways,lanes,refs,net){
   const renderer=context && new T.WebGLRenderer({canvas,context,antialias:true})
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-50,50,30,-30,1,2400)
   const target=new T.Vector3()
+  const compass=host.querySelector('.needle')
   const tags=host.querySelectorAll('.roadTag')
   const w=lanes*3.5, stop=w/Math.tan(Math.PI/ways)+4, extent=net?.extent||Math.max(200,stop*7.7)
   let parts,flat,base,angle=net?-.24:-.56,tilt=net?1.02:.85,zoom=1,targets=new Map(),last
-  let width,height,halfX,halfY,dirty=true,raf
+  let width=host.clientWidth,height=host.clientHeight,halfX,halfY,dirty=true,raf
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
-  let transition,goal=1,follow=null
+  let transition,goal=1,follow=null,applyLight,fade
+  const light={level:Number(refs.current.night)}
+  function illuminate(value){
+    if(!renderer){dirty=true;return}
+    fade?.kill()
+    fade=gsap.to(light,{level:Number(value),duration:motion ? .68 : 0,ease:'sine.inOut',
+      onUpdate:()=>{applyLight(light.level);dirty=true}})
+  }
   if(net)base=planTexture(net)
   if(renderer){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))
     renderer.shadowMap.enabled=true
     renderer.shadowMap.type=T.PCFSoftShadowMap
-    renderer.setClearColor(net?0xabb899:0xb5cc9b)
-    scene.add(new T.HemisphereLight(0xfff9eb,0xd7e7fa,1.63))
-    const sun=new T.DirectionalLight(0xfff0d8,2.06)
-    sun.position.set(-43,72,34).multiplyScalar(net?4:1)
-    sun.castShadow=true
-    const span=net?Math.hypot(net.halfX,net.halfZ)+5:stop+48
-    Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:net?950:210})
-    sun.shadow.mapSize.set(2048,2048)
-    sun.shadow.normalBias=.055
-    sun.shadow.bias=-.00025
-    scene.add(sun)
+    applyLight=lighting(scene,net,stop)
+    applyLight(light.level)
     if(net)buildCity(scene,net,base)
     else street(scene,ways,lanes)
     parts=new Parts(scene,true)
@@ -49,7 +49,8 @@ function createView(host,ways,lanes,refs,net){
   function perspective(){
     if(!width||!height)return
     const ratio=width/height
-    halfY=(stop+15)*.94/zoom*Math.max(1,1/ratio)
+    compass.style.transform='rotate('+Math.atan2(Math.sin(angle),Math.cos(angle)*Math.sin(tilt))+'rad)'
+    halfY=(stop+16)/zoom*Math.max(1,1/ratio)*(width<600?1.1:1)
     if(net){
       const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle))
       halfY=Math.max((a*net.halfX+b*net.halfZ)/ratio,(a*net.halfZ+b*net.halfX)*Math.sin(tilt))/zoom
@@ -74,7 +75,7 @@ function createView(host,ways,lanes,refs,net){
   // Leave some road ahead of a responder and keep the edge of the street out of view.
   function followPoint(x,z){
     if(net)return [x,z]
-    const limit=extent/2-38
+    const limit=extent/2-Math.min(38,18+14*width/height)
     return [T.MathUtils.clamp(x,-limit,limit),T.MathUtils.clamp(z,-limit,limit)]
   }
   function change(action){
@@ -126,6 +127,7 @@ function createView(host,ways,lanes,refs,net){
   canvas.onpointerdown=e=>{follow=null;transition?.kill();goal=zoom;pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
   canvas.onpointermove=e=>{
     if(!pointer)return
+    if(renderer&&tilt>1.56&&Math.abs(e.clientY-pointer[1])>0)refs.current.onOrbit()
     angle-=(e.clientX-pointer[0])*.009
     if(renderer)tilt=T.MathUtils.clamp(tilt+(e.clientY-pointer[1])*.007,.59,Math.PI/2-.0001)
     pointer=[e.clientX,e.clientY];perspective()
@@ -167,11 +169,23 @@ function createView(host,ways,lanes,refs,net){
       flat.rotate(angle);flat.translate(-target.x,-target.z)
       flat.fillStyle='#abb899';flat.fillRect(-extent,-extent,2*extent,2*extent)
       flat.drawImage(base.image,-extent/2,-extent/2,extent,extent)
+      if(refs.current.night){
+        flat.fillStyle='#0d1e3a78'
+        flat.fillRect(-extent,-extent,2*extent,2*extent)
+      }
       for(const v of frame?.vehicles||[]){
         const b=targets.get(v[0])||v, f=time%1
         const [cw,cl,c]={bus:[2.5,10.5,'#ff6643'],car:[1.8,4.3,'#67adff'],motorcycle:[.8,2.1,'#f7f6ec'],auto:[1.45,2.9,'#ffc22b'],ambulance:[2.1,5.6,'#ffffff'],fire:[2.45,8.8,'#e52d24']}[v[2]]||[1.8,4.3,'#67adff']
         flat.save();flat.translate(v[3]+(b[3]-v[3])*f,-v[4]-(b[4]-v[4])*f)
         flat.rotate((v[5]+(((b[5]-v[5]+540)%360)-180)*f)*Math.PI/180)
+        if(refs.current.night){
+          const light=flat.createLinearGradient(0,0,0,-4)
+          light.addColorStop(0,'#fff6ce96');light.addColorStop(1,'#fff6ce00')
+          flat.fillStyle=light
+          flat.beginPath();flat.moveTo(-cw/2,0);flat.lineTo(-cw*.9,-4)
+          flat.lineTo(cw*.9,-4);flat.lineTo(cw/2,0);flat.fill()
+          flat.fillStyle='#ff6248';flat.fillRect(-cw/2,cl,cw,.15)
+        }
         flat.fillStyle=c;flat.fillRect(-cw/2,0,cw,cl)
         flat.fillStyle='#26374b';flat.fillRect(-cw*.4,cl*.18,cw*.8,cl*.22)
         if(v[2]==='ambulance'||v[2]==='fire'){
@@ -196,6 +210,13 @@ function createView(host,ways,lanes,refs,net){
     }
     // Project labels along each approach, spreading only crowded groups at low zoom.
     const placed=[]
+    // Keep signal labels clear of the camera tools on compact screens.
+    function place(tag,x,y){
+      if(width<600&&Math.abs(y-height*.5)<85&&x<=width+10){
+        x=Math.min(x,width-44-tag.offsetWidth/2)
+      }
+      tag.style.left=x+'px';tag.style.top=y+'px'
+    }
     if(dirty)tags.forEach((tag,i)=>{
       const a=i*tau/ways, point=new T.Vector3(0,0,0)
       const x=w+.8,r=stop+1.65
@@ -214,17 +235,17 @@ function createView(host,ways,lanes,refs,net){
           px+=stepX*3;py-=stepY*3
         }
         placed.push([px,py])
-        tag.style.left=px+'px';tag.style.top=py+'px'
+        place(tag,px,py)
         return
       }else point.set(x*Math.cos(a)+r*Math.sin(a),renderer?6.7:0,x*Math.sin(a)-r*Math.cos(a)).project(camera)
-      tag.style.left=((point.x+1)*50)+'%';tag.style.top=((1-point.y)*50)+'%'
+      place(tag,(point.x+1)*width/2,(1-point.y)*height/2)
 
     })
     dirty=false
   }
   draw()
-  return {change,is3d:!!renderer,dispose(){
-    transition?.kill();resize.disconnect();cancelAnimationFrame(raf)
+  return {change,illuminate,is3d:!!renderer,dispose(){
+    transition?.kill();fade?.kill();resize.disconnect();cancelAnimationFrame(raf)
     canvas.onwheel=canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null
     scene.traverse(o=>{
       o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()
@@ -235,34 +256,48 @@ function createView(host,ways,lanes,refs,net){
   }}
 }
 
-export default function MapView({ways,lanes,frame,next,clock,expanded,expand,focus,net,children}){
+export default function MapView({ways,lanes,frame,next,clock,expanded,expand,focus,net,night,setNight,children}){
   const host=useRef(),view=useRef(),refs=useRef()
   const [plan,setPlan]=useState(false),[available,setAvailable]=useState(true)
-  refs.current={frame,next,clock}
+  refs.current={frame,next,clock,night,onOrbit:()=>setPlan(false)}
   useEffect(()=>{
     const v=createView(host.current,ways,lanes,refs,net)
     view.current=v;setPlan(!v.is3d);setAvailable(v.is3d)
     return ()=>v.dispose()
   },[ways,lanes,net])
+  useEffect(()=>{view.current?.illuminate(night)},[night])
   useEffect(()=>{
     if(focus){view.current?.change(focus.node||focus.id!=null?focus:focus.arm);setPlan(!available)}
   },[focus])
   const change=action=>view.current?.change(action)
-  return <div className="map" ref={host}>
-    <canvas role="img" aria-label={net?net.map.name+' · 3D network with '+net.sites.length+' signalized junctions':ways+'-way junction with '+lanes+' lanes per direction'} />
+  const reset=()=>{change('reset');setPlan(!available)}
+  const lightLabel=night?'Switch to daylight':'Switch to dusk'
+  return <div className={'map '+(night?'dusk':'day')+(available?'':' flat')} ref={host}>
+    <canvas role="img" aria-label={net?net.map.name+' · network with '+net.sites.length+' signalized junctions':ways+'-way junction with '+lanes+' lanes per direction'} />
     {net?net.lights.map(e=><span className="roadTag customTag" key={e.id} data-light={frame?.signals[e.light]||'red'}>{e.tag}</span>):arms(ways).map(arm=>{
       const {label,light}=exitInfo(frame,arm,ways)
       return <span key={arm} className="roadTag" data-light={light}>{arm}{label && <em>→ {label}</em>}</span>
     })}
     {children}
-    <button className="mapLabel" disabled={!available} onClick={()=>{change(plan?'reset':'top');setPlan(!plan)}}>
-      {plan?<Plan/>:<Box/>}{!available?'2D view':plan?'Top view':'3D view'}</button>
-    <button className="expand" title={expanded?'Exit expanded view':'Expand junction'} onClick={expand}>{expanded?<Minimize2/>:<Maximize2/>}</button>
+    <div className="projection" role="group" aria-label="Camera projection">
+      {available&&<button aria-pressed={!plan} onClick={reset}><Box/>3D</button>}
+      <button aria-pressed={plan} disabled={!available} onClick={()=>{change('top');setPlan(true)}}><Plan/>Top view</button>
+    </div>
+    <div className="viewTools">
+      <button title={lightLabel} aria-label={lightLabel} onClick={()=>setNight(!night)}>{night?<Sun/>:<Moon/>}</button>
+      <button className="expand" title={expanded?'Exit expanded view':'Expand junction'} onClick={expand}>{expanded?<Minimize2/>:<Maximize2/>}</button>
+    </div>
     <div className="cameraTools">
+      <button className="compass" title="Face north" onClick={()=>{change('top');setPlan(true)}}>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeDasharray="1 5.675"/>
+          <g className="needle"><path d="M20 5l5 17-5-3-5 3Z" fill="var(--coral)"/>
+            <path d="M20 35l-5-13 5-3 5 3Z" fill="currentColor"/></g>
+        </svg>
+      </button>
       <button title="Zoom in" onClick={()=>change('in')}><Plus/></button>
       <button title="Zoom out" onClick={()=>change('out')}><Minus/></button>
-      <button title="Reset camera" onClick={()=>{change('reset');setPlan(!available)}}><RotateCcw/></button>
+      <button title="Reset camera" onClick={reset}><Scan/></button>
     </div>
-    {frame && <div className="turns" title="Completed turns and through traffic"><span>↰</span>{frame.turns[0]} {(net||ways%2===0)&&<><span>↑</span>{frame.turns[1]}</>}<span>↱</span>{frame.turns[2]}</div>}
   </div>
 }

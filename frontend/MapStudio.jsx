@@ -16,17 +16,17 @@ function Thumbnail({map}){
   return <svg viewBox={view.join(' ')} width="59" height="42" aria-hidden="true">
     {map.roads.map(([i,j],k)=><path key={k} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
       vectorEffect="non-scaling-stroke" d={'M'+map.nodes[i].slice(0,2)+'L'+map.nodes[j].slice(0,2)}/>)}
-    {map.nodes.map(([x,y,t],k)=>junction(map,k)==='roundabout'&&<circle key={k} cx={x} cy={y} r="67" stroke="currentColor" strokeWidth="35" fill="white"/>)}
+    {map.nodes.map(([x,y,t],k)=>junction(map,k)==='roundabout'&&<circle key={k} cx={x} cy={y} r="67" stroke="currentColor" strokeWidth="35" fill="var(--bg)"/>)}
   </svg>
 }
 function Surface({map,selected}){
-  const asphalt='#41413d'
+  const asphalt='#253642'
   const roads=map.roads.map(([i,j,l])=>{
     const a=map.nodes[i],b=map.nodes[j]
     return {i,j,l,a,b,w:l*10+3,d:'M'+a.slice(0,2)+'L'+b.slice(0,2)}
   })
   return <g pointerEvents="none">
-    {[14,9,0].map(extra=><g key={extra} strokeLinecap="butt" stroke={extra===14?'#bcb9ae':extra?'#fafaf5':asphalt}>
+    {[14,9,0].map(extra=><g key={extra} strokeLinecap="butt" stroke={extra===14?'#465865':extra?'#778793':asphalt}>
       {roads.map(({d,w},k)=><path key={k} d={d} strokeWidth={w*2+extra}/>)}
       {map.nodes.map(([x,y],i)=>{
         const links=neighbors(map,i)
@@ -35,7 +35,7 @@ function Surface({map,selected}){
           const [u,v]=map.nodes[j],angle=Math.atan2(v-y,u-x)
           return [-1,1].map(sign=>[sign*(l*10+3+extra/2)*Math.sin(angle),-sign*(l*10+3+extra/2)*Math.cos(angle)])
         }).sort(([a,b],[c,d])=>Math.atan2(b,a)-Math.atan2(d,c))
-        return <polygon key={i} points={points.map(([u,v])=>[x+u,y+v]).join(' ')} stroke="none" fill={extra===14?'#bcb9ae':extra?'#fafaf5':asphalt}/>
+        return <polygon key={i} points={points.map(([u,v])=>[x+u,y+v]).join(' ')} stroke="none" fill={extra===14?'#465865':extra?'#778793':asphalt}/>
       })}
     </g>)}
     {roads.map(({w,a,b,l},k)=>{
@@ -60,8 +60,8 @@ function Surface({map,selected}){
         }).sort(([x,y],[u,v])=>Math.atan2(y,x)-Math.atan2(v,u)).join(' ')} fill={asphalt}/>}
         {kind==='roundabout'&&<>
           <circle r={r-11} fill="none" stroke="#fafafa" strokeDasharray="8 7"/>
-          <circle r={r-22} fill="#8cbd89" stroke="#f5f2e6" strokeWidth="5"/>
-          <circle r={r-29} fill="#609c73"/>
+          <circle r={r-22} fill="#53b498" stroke="#f5f2e6" strokeWidth="5"/>
+          <circle r={r-29} fill="#287361"/>
         </>}
         {kind==='signal'&&links.map(([j,l])=>{
           const [u,v]=map.nodes[j]
@@ -84,7 +84,7 @@ function Surface({map,selected}){
         })}
       </g>
     })}
-    {selected.road!=null&&<path d={roads[selected.road]?.d} stroke="#d8a62d" strokeOpacity=".45"
+    {selected.road!=null&&<path d={roads[selected.road]?.d} stroke="#6be8c2" strokeOpacity=".45"
       strokeWidth={roads[selected.road]?.w*2} strokeLinecap="round"/>}
   </g>
 }
@@ -201,13 +201,11 @@ export default function MapStudio({run,draftRef}){
     <div className="workspace">
       <section className="plan">
         <div className="tools">
-          <>
-            <button aria-pressed={!drawing} onClick={()=>{reset();setTool('move')}}><MousePointer2/>Select</button>
+          <button aria-pressed={!drawing} onClick={()=>{reset();setTool('move')}}><MousePointer2/>Select</button>
             <button aria-pressed={drawing} onClick={()=>{reset();setTool('draw')}}><Route/>Draw road</button>
             <button title="Undo" disabled={!before.length} onClick={undo}><Undo2/></button>
             <button title="Redo" disabled={!after.length} onClick={redo}><Redo2/></button>
             <button title="Delete selection" disabled={node==null&&road==null} onClick={erase}><Trash2/></button>
-          </>
           <small>{map.roads.length} roads · {count} {count===1?'junction':'junctions'}</small>
         </div>
         <div className="board">
@@ -217,11 +215,11 @@ export default function MapStudio({run,draftRef}){
             {current.roads.map(([i,j,l],k)=><path key={k} data-edge={k} stroke="transparent" strokeWidth={l*20+10}
               d={'M'+current.nodes[i].slice(0,2)+'L'+current.nodes[j].slice(0,2)}/>)}
             {current.nodes.map(([x,y],i)=><g key={i} transform={'translate('+x+' '+y+')'}>
-              <circle r={node===i?14:9} fill={node===i?'#986e0e':'#fff'} stroke={node===i?'white':'#2d2d2d'} strokeWidth="3"/>
+              <circle r={node===i?14:9} fill={node===i?'#ff836f':'#6bf1c8'} stroke={node===i?'white':'#173c36'} strokeWidth="3"/>
               <circle data-vertex={i} r="20" fill="transparent"/>
             </g>)}
             {drawing&&start&&hover&&<path pointerEvents="none" d={'M'+start.slice(0,2)+'L'+hover.slice(0,2)}
-              stroke="#986e0e" strokeWidth={lanes*20+6} opacity=".6" strokeLinecap="round"/>}
+              stroke="#6bf1c8" strokeWidth={lanes*20+6} opacity=".6" strokeLinecap="round"/>}
           </svg>
         </div>
         <div className="planHint" role="status"><MapPin/>{message||hint}</div>
@@ -234,7 +232,7 @@ export default function MapStudio({run,draftRef}){
             <button title="Save map in browser" onClick={save}><Save/>Save</button></div>
           {(node==null?<>
             <label>{road==null?'New roads':'Road '+(road+1)} · Lanes per direction</label>
-            <div className="lanePicker">{[1,2,3,4].map(n=><button key={n} aria-pressed={n===lanes} onClick={()=>{
+            <div className="lanePicker" role="group" aria-label="Lanes per direction">{[1,2,3,4].map(n=><button key={n} aria-pressed={n===lanes} onClick={()=>{
               setLanes(n)
               if(road!=null)change({...map,roads:map.roads.map(([i,j,l],k)=>[i,j,k===road?n:l])},selected)
             }}>{n}</button>)}</div>
@@ -249,7 +247,7 @@ export default function MapStudio({run,draftRef}){
               {degree>=3&&<option value="priority">Priority road</option>}
               {degree>=3&&<option value="roundabout">Roundabout</option>}
             </select></>)}
-          <p className="studioNote">Crossings get lights automatically. Pick a point to change how traffic moves.</p>
+          <p className="studioNote">Crossings get lights automatically. Select a point to change its signals.</p>
         </section>
         <section className="presets">
           <h2><Layers/>Layouts<button onClick={()=>open({name:'Untitled map',nodes:[],roads:[]})}><Plus/>New map</button></h2>
