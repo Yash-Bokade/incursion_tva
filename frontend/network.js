@@ -2,6 +2,7 @@
 // Distances in metres. Positive z points south, as in the map editor.
 import {dispatchTrips, lengths, responder, vehicleClass, walkingRequests} from './dispatch.js'
 import {junction} from './roads.js'
+import {pathClear,exitClear} from './clearance.js'
 
 const tau=2*Math.PI
 export const laneWidth=3.5
@@ -82,7 +83,9 @@ function connector(e,lane,next,outLane){
   }
   points.push(b)
   const lengths=points.slice(1).map((p,i)=>dist(p,points[i]))
-  return {points,length:lengths.reduce((a,b)=>a+b,0),pose(distance){
+  const length=lengths.reduce((a,b)=>a+b,0)
+  return {length,pose(distance){
+    if(distance>=length)return [...next.at(distance-length,outLane),next.angle]
     for(let i=0;i<lengths.length;i++){
       const len=lengths[i]
       if(distance>len||len<.0001){distance-=len;continue}
@@ -161,6 +164,14 @@ function arrivals(net,profile,{seed=27,intensity=100,mix='balanced',emergency,co
         const cross=to?e.dx*to.dz-e.dz*to.dx:0
         return Math.abs(cross)<.3?Math.floor(rand()*e.lanes):cross<0?e.lanes-1:0
       })
+      // Align lanes after the draws so the seed still produces the same trips.
+      // On a corridor, line up early for the next turn. At the last crossing
+      // continue into the matching exit lane instead of weaving across traffic.
+      for(let i=path.length-3;i>=0;i--){
+        const e=path[i],to=path[i+1]
+        if(e.dx*to.dx+e.dz*to.dz>.95)lanes[i]=Math.min(lanes[i+1],e.lanes-1)
+      }
+      if(path.length>1)lanes[lanes.length-1]=Math.min(lanes.at(-2),path.at(-1).lanes-1)
       const kind=vehicleClass(mix,rand()*100)
       trips.push({id:trips.length+1,t,path,lanes,kind})
     })
@@ -230,16 +241,8 @@ function run(net,trips,fixed,options,walkers){
     const green=Math.min(28,8+2*demand[s.index])
     s.until=t+(preset?19:urgent>=0?Math.min(42,green+8):green+(s.wave?6:0))
   }
-  const clear=(e,lane,approach)=>{
-    const tail=lanes[e.id][lane].at(-1)
-    if(tail&&tail.s<lengths[tail.trip.kind]+1.5)return false
-    for(const c of inside.get(e.a)||[]){
-      if(c.trip.path[c.i+1]!==e||c.trip.lanes[c.i+1]!==lane)continue
-      // A following vehicle can use the same path once the leader has made room.
-      if(!approach||approach.e!==c.e||approach.lane!==c.lane||c.s<lengths[c.trip.kind]+1.5)return false
-    }
-    return true
-  }
+  const clear=(e,lane,approach,arc)=>exitClear(e,lane,lanes[e.id][lane].at(-1),inside.get(e.a),approach,arc)
+  const maxSpeed=10
   for(let step=0;step<=1200;step++){
     const t=step/2
     queues.fill(0)
@@ -303,41 +306,42 @@ function run(net,trips,fixed,options,walkers){
       }
       frames.push(frame)
     }
-    // Each crossing is reserved until the vehicle clears it. Do not enter a blocked exit.
-    for(let k=cars.length-1;k>=0;k--){
-      const c=cars[k],{trip,e,lane}=c,n=e.b
-      const dest=trip.path[c.i+1],out=trip.lanes[c.i+1]
-      if(c.arc){
-        c.s+=3.5
-        if(c.s>=c.arc.length){
-          const active=inside.get(n)
-          active.delete(c)
-          if(!active.size)inside.delete(n)
-          if(n.arms.length>2){
-            const cross=e.dx*dest.dz-e.dz*dest.dx
-            turns[Math.abs(cross)<.35?1:cross<0?0:2]++
-          }
-          c.i++;c.s=0;c.e=dest;c.lane=out;c.arc=null;c.speed=6
-          lanes[dest.id][out].push(c)
-        }
-        continue
+    // Advance existing turns first, so admission checks see every vehicle
+    // at the same instant regardless of its position in the cars array.
+    for(const c of cars){
+      if(!c.arc)continue
+      c.s+=3.5
+      if(c.s<c.arc.length)continue
+      const e=c.e,n=e.b,dest=c.trip.path[c.i+1],out=c.trip.lanes[c.i+1]
+      const active=inside.get(n)
+      active.delete(c)
+      if(!active.size)inside.delete(n)
+      if(n.arms.length>2){
+        const cross=e.dx*dest.dz-e.dz*dest.dx
+        turns[Math.abs(cross)<.35?1:cross<0?0:2]++
       }
+      c.i++;c.s=0;c.e=dest;c.lane=out;c.arc=null;c.speed=6;c.exited=step
+      lanes[dest.id][out].push(c)
+    }
+    for(let k=cars.length-1;k>=0;k--){
+      const c=cars[k]
+      if(c.arc||c.exited===step)continue
+      const {trip,e,lane}=c,n=e.b
+      const dest=trip.path[c.i+1],out=trip.lanes[c.i+1]
       const line=lanes[e.id][lane],leader=line[line.indexOf(c)-1]
-      let go=!dest||((light(e)==='green'||e.light==null)&&clear(dest,out,c))
+      let go=!dest||e.light==null||light(e)==='green'
       let arc
-      if(!leader&&dest&&go&&e.length-c.s<=6){
+      if(!leader&&dest&&go&&e.length-c.s<=maxSpeed*.5+.001){
         const key=[e.id,lane,dest.id,out].join('.')
         if(!routes.has(key))routes.set(key,connector(e,lane,dest,out))
         arc=routes.get(key)
+        go=clear(dest,out,c,arc)
         for(const other of inside.get(n)||[]){
-          // Allow platoons and movements that do not share a swept path.
-          if(arc===other.arc?other.s<7:arc.points.some(a=>other.arc.points.some(b=>dist(a,b)<3.2))){
-            go=false;break
-          }
+          if(!pathClear(arc,trip.kind,other)){go=false;break}
         }
       }
       const room=Math.max(0,leader?leader.s-c.s-lengths[leader.trip.kind]-1.5:go?Infinity:e.length-c.s)
-      c.speed=Math.min(10,c.speed+1.5,room*2,Math.sqrt(6*room))
+      c.speed=Math.min(maxSpeed,c.speed+1.5,room*2,Math.sqrt(6*room))
       c.s+=c.speed*.5
       if(c.speed<.5){wait+=.5;if(responder(trip.kind))emgWait+=.5}
       if(leader||!go||c.s<e.length-.001)continue
