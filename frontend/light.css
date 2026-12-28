@@ -1,0 +1,68 @@
+/* Paper and bronze for daytime. The road lighting follows its own control. */
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#faf8f1;
+  --rail:#fffef9;
+  --fg:#25241f;
+  --muted:#545960;
+  --quiet:#656768;
+  --line:#d8d4ca;
+  --accent:#875000;
+  --coral:#b4392c;
+  --amber:#995104;
+  --go:#126737;
+  --blue:#225c9d;
+  --field:#eae6db;
+  --hover:#eee8d9;
+  --glass:#fffef6ed;
+  scrollbar-color:#bbb6aa transparent
+}
+.themeSwitch svg{transition:transform .4s var(--ease)}
+[data-theme=light] .themeSwitch svg{transform:rotate(180deg)}
+[data-theme=light] .brand img{filter:brightness(.48) saturate(2.5)}
+[data-theme=light] .backdrop pre{color:#765125;opacity:.052}
+[data-theme=light] .dashboard aside{scrollbar-color:#c7c1b6 transparent}
+[data-theme=light] :is(.secondary,.help,dialog,dialog h2 button,.tools button:not([aria-pressed])){border-color:#ccc7ba}
+[data-theme=light] .primary{background:#ffc557}
+[data-theme=light] .primary:hover:not(:disabled){background:#ffda83}
+[data-theme=light] .viewer .primary:not(.download){background:#efeadb}
+[data-theme=light] :is(.watch button,.mapName button,.inspector>button,.presets h2 button){background:#f2e6cd}
+[data-theme=light] :is(.watch button,.mapName button,.inspector>button,.presets h2 button):hover{background:#ebd8b0}
+[data-theme=light] .fleet span:not(:nth-child(5)) svg{stroke:var(--muted)}
+[data-theme=light] .demandGlyph i:not([data-active=true]){background:#d4d0c8}
+[data-theme=light] :is(.queueTable>div[data-light],.table tbody tr):hover{background:#5943190a}
+[data-theme=light] .table tr.selected{background:linear-gradient(90deg,#ecdcb5a6,transparent)}
+[data-theme=light] .gridline{border-color:#3d382d22}
+[data-theme=light] .cursor{border-color:#3d382d80}
+[data-theme=light] .board{
+  --accent:#ffcb63;
+  background:radial-gradient(#77726357 1px,transparent 1.4px) center/16px 16px,#eae7de
+}
+[data-theme=light] .board:after{--tick:linear-gradient(#777263,#777263)}
+[data-theme=light] .status [data-light=red],[data-theme=light] .turnGrid [data-light=red]{--signal:var(--coral)}
+[data-theme=light] .junctionPlan .highlight text{fill:#171715}
+[data-theme=light] .junctionPlan circle:not(:first-child){stroke:#fff;stroke-width:1}
+[data-theme=light] .map{--go:#83e58b;--amber:#ffb746}
+[data-theme=light] .roadTag em{color:#fff}
+[data-theme=light] .map .alert{color:#8c4703}
+[data-theme=light] .map .alert.emgAlert{color:var(--coral)}
+[data-theme=light] .map .alert.waveAlert{color:#126737}
+[data-theme=light] .projection button[aria-pressed=true]{background:#ffcf72;color:#39250b;border-color:#d39d39}
+[data-theme=light] .map button:hover:not(:disabled){background:#fff6d9}
+[data-theme=light] .playback{
+  background:linear-gradient(0deg,var(--bg) 0%,var(--bg) 29%,#faf8f1ec 43%,#faf8f164 73%,transparent)
+}
+[data-theme=light] .cueLine button{background:var(--glass);border-color:#29261938}
+[data-theme=light] .dispatchBar button{--cue:var(--coral)}
+[data-theme=light] .dispatchBar>svg{background:var(--glass);border-radius:3px}
+[data-theme=light] .turns{padding:5px 7px;color:var(--fg);background:var(--glass);text-shadow:none;border-radius:3px}
+[data-theme=light] .scrubber input{background:linear-gradient(to right,#ac6800 var(--seek),#ccc8bb var(--seek)) center/100% 5px no-repeat}
+@media(min-width:716px) and (max-width:820px){
+  .utilities{gap:6px}
+  .utilities .connection{display:none}
+  nav button{font-size:12px}
+}
+@media(max-width:395px){
+  .utilities{gap:6px}
+  .utilities .connection{font-size:9px}
+}

@@ -42,10 +42,19 @@ def handler():
     return LocalPage
 
 
+def serve(port=8028):
+    # A second launch can use another loopback port without disturbing the first.
+    view = handler()
+    try:
+        return ThreadingHTTPServer(('127.0.0.1', port), view)
+    except OSError:
+        return ThreadingHTTPServer(('127.0.0.1', 0), view)
+
+
 if __name__ == '__main__':
-    with ThreadingHTTPServer(('127.0.0.1', 8028), handler()) as server:
-        url = 'http://127.0.0.1:8028/'
-        print('Open', url, '· Ctrl+C to stop', flush=True)
+    with serve() as server:
+        url = f'http://127.0.0.1:{server.server_port}/'
+        print('RASTA - open', url, '- Ctrl+C to stop', flush=True)
         webbrowser.open(url)
         try:
             server.serve_forever()

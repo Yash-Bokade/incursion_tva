@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {MapPinned, ArrowUpRight, ArrowRight, BarChart3, CarFront,
-  ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Download, ExternalLink,
+  ChartNoAxesCombined, ChevronDown, CircleHelp, Contrast, Clock3, Download, ExternalLink,
   Footprints, Fuel, Leaf, LoaderCircle, Play, Route, Siren, X, Database, Box,
   PanelLeftClose, PanelLeftOpen, SlidersHorizontal} from 'lucide-react'
 import Playback,{time} from './Playback'
@@ -23,6 +23,7 @@ import MapView from './Map'
 import './edition.css'
 import './style.css'
 import './studio.css'
+import './light.css'
 
 const profiles={office:'Office rush',school:'School rush',market:'Market hours',weekend:'Weekend'}
 const mixes = {
@@ -229,7 +230,7 @@ function Help({close}){
     <p>Start from a layout or a blank map. Use Draw road to connect two points. In Select mode, click a road to change lanes or add a bend. Click a crossing to change the junction type. Save keeps a named copy in your browser. Export JSON for a portable copy. Choose Run in 3D to simulate the map here. Two roads make a continuous bend unless you add a light. Three or more arms get signals by default. Only explicit roundabouts use a circular route.</p>
     <p>Custom maps and settings without a matching recording use the browser model. It serves one approach per junction at a time, with amber and all-red clearance. Use the live backend for SUMO with any standard junction settings. Adaptive timing skips empty approaches and adjusts to queues. Fixed greens last 19 seconds after startup. Vehicle wait counts stopped time per admitted vehicle. Throughput counts completed trips. Standard layouts include walking groups.</p>
     <h3>Explore a run</h3>
-    <p>Each scenario runs twice with the same arrivals. Standard playback begins at 01:55. Emergency priority opens at the first dispatch. Drag to orbit, scroll to zoom or select Top view for an overhead plan. Switch between dusk and daylight with the sun or moon icon. Space pauses playback and the arrow keys jump five seconds when the page has focus. Use Watch crossing for a close-up of a walking group.</p>
+    <p>Each scenario runs twice with the same arrivals. Standard playback begins at 01:55. Emergency priority opens at the first dispatch. Drag to orbit, scroll to zoom or select Top view for an overhead plan. Use the half-shaded circle in the header for the app theme. The moon or sun on the map changes street lighting separately. Space pauses playback and the arrow keys jump five seconds when the page has focus. Use Watch crossing for a close-up of a walking group.</p>
     <p>The adaptive controller checks vehicle order in each lane and scores compatible movements by the number and size of vehicles that can get through, their waiting time, and position. Emergency vehicles trigger rapid safe preemption after a 6 s minimum green and full amber/all-red clearance. Corridor green wave synchronizes arterial approaches with upstream 60 s signal platoons.</p>
     <p>Only a queue above 10 vehicles and at least 1.75 times the second-largest queue can take normal priority. Amber, all-red, occupied junctions and pedestrian clearance always come first.</p>
     <p>The outage removes the north sensor for two minutes (02:00–04:00). Adaptive control switches to preset timings at the next phase decision until sensor data recovers.</p>
@@ -243,7 +244,18 @@ const emergencyDemo=new URLSearchParams(location.search).get('emergency')==='1'
 function App(){
   const preview=useRef(emergencyDemo)
   const [collapsed,setCollapsed]=useState(false)
-  const [night,setNight]=useState(true)
+  const [night,setNight]=useState(false)
+  const [theme,setTheme]=useState(document.documentElement.dataset.theme)
+  const switchLabel=theme==='light'?'Switch to dark theme':'Switch to light theme'
+  React.useLayoutEffect(()=>{
+    document.documentElement.dataset.theme=theme
+    document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#faf8f1':'#101115'
+  },[theme])
+  function switchTheme(){
+    const next=theme==='light'?'dark':'light'
+    setTheme(next)
+    try{localStorage.setItem('rasta.theme',next)}catch{/* Storage can be disabled for local files. */}
+  }
   const [route,setRoute]=useState(location.hash)
   const [metric,setMetric]=useState(0)
   const studio=route==='#maps'
@@ -361,6 +373,8 @@ function App(){
           <span className={'connection '+(data?'ready':'')}><Database/>{data?engine:error?'Unavailable':modeled?'Simulating':window.tvaRanges?'Loading replay':'Computing runs'}</span>
           {!modeled&&<button className="sumoBtn secondary" disabled={!data} onClick={()=>setViewer(true)}>View in SUMO<ArrowUpRight/></button>}
         </>}
+        <button className="help themeSwitch" title={switchLabel} aria-label={switchLabel}
+          onClick={switchTheme}><Contrast/></button>
         <button aria-label="About the simulation" title="About the simulation" className="help" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>
     </header>

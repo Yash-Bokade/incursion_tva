@@ -13,7 +13,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from .simulation import ROOT, simulate
 from .viewer import package, launch
 
-app = FastAPI(title="TVA Junction Lab")
+app = FastAPI(title="RASTA")
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=3)
 lock = Lock()
 

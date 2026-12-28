@@ -118,7 +118,7 @@ option,optgroup{background:var(--rail);color:var(--fg);font:600 14px Manrope,san
     select::picker-icon{display:none}
     .select select,.roadChoice select,.watch select{align-items:center;white-space:nowrap;overflow:hidden}
     ::picker(select){
-      border:1px solid #44454e;background:#1c1d24;color:var(--fg);border-radius:4px;
+      border:1px solid #44454e;background:var(--rail);color:var(--fg);border-radius:4px;
       box-shadow:0 10px 32px #0007;padding:4px;margin-block:4px;max-height:min(410px,64vh);
       min-width:max(160px,anchor-size(width));max-width:min(380px,95vw);scrollbar-width:thin
     }
@@ -130,7 +130,7 @@ option,optgroup{background:var(--rail);color:var(--fg);font:600 14px Manrope,san
       font:600 13px Manrope,sans-serif;color:var(--fg);white-space:normal;overflow-wrap:anywhere
     }
     option:checked{color:var(--accent);background:#ffcc6610}
-    option:hover,option:focus-visible{background:#ffffff12}
+    option:hover,option:focus-visible{background:var(--hover)}
     option:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
     option::checkmark{order:1;content:"✓";color:var(--accent)}
     .select:has(select:open)>svg:last-child,.roadChoice:has(select:open)>svg:last-child,

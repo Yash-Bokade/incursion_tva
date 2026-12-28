@@ -1,46 +1,51 @@
 # RASTA
 
-[Run the sim](https://yash-bokade.github.io/incursion_tva/) · [Follow the ambulance](https://yash-bokade.github.io/incursion_tva/?emergency=1) · [Make a map](https://yash-bokade.github.io/incursion_tva/#maps)
+[Run RASTA](https://yash-bokade.github.io/incursion_tva/) · [Follow an ambulance](https://yash-bokade.github.io/incursion_tva/?emergency=1) · [Draw a map](https://yash-bokade.github.io/incursion_tva/#maps)
 
-I wanted to see what happens when one road has 21 vehicles waiting and the next busiest has 8. Why make the first road wait for its turn?
+One road has 21 vehicles waiting. The next busiest has 8. Why make the first one wait for its turn?
 
-And yeah, roads here in India don’t always meet at 90°. Draw the junction you actually get stuck at.
+I built RASTA to try that out. Pick a junction, throw some traffic at it and see how adaptive signals do against a fixed timer.
 
-## Try it
+## Try this
 
-- Set **Vehicle seed** or hit **Shuffle** for different arrivals. Same settings + same seed = same traffic. Try [seed 42](https://yash-bokade.github.io/incursion_tva/?seed=42). The default is 27.
-- Click **Office rush** to switch scenarios. Use **− / +** to change lanes. Try dusk, then hit the sun icon for daylight. Space pauses the run. The arrow keys jump five seconds when the page has focus.
-- **Simulation settings → Emergency priority**. It’s right below Adaptive / Fixed-time. Hit Play to follow the first ambulance. Pick **04:49** under the map for the fire engine. Same traffic, different signals. Hit **Emergency wait** under the map, then move across the chart to compare both plans at the same second.
-- **Map Studio → New map**. Draw a road, then cross it with another. You’ll get traffic lights. Join two segments end to end and you get a bend. Select the joint to add a light, or pick a crossing to make a roundabout.
-- Hit **Run in 3D**. Try **Skewed corridor**, pick junction 2 and hit **Focus**. Drag to orbit, scroll to zoom, hit **Top view** to look straight down. Save keeps a map in this browser. Export JSON to take it with you.
-- Try **4-way / 3 lanes / Office rush**. Hover over a road in **Signal status** to see where it can turn. Check **Turn details** at 01:55, then jump to 03:43. The priority rule needs more than 10 stopped vehicles and at least 1.75× the second-largest queue.
+- **Office rush** starts at 01:55. Open **Turn details** and jump to 03:43. A queue can get priority when it has more than 10 stopped vehicles and at least 1.75 times as many as the next busiest road.
+- **Vehicle seed** controls arrivals. Try [42](https://yash-bokade.github.io/incursion_tva/?seed=42), hit **Shuffle**, then put 42 back. Keep the other settings the same to repeat the traffic. Click a reading under the map to compare both runs.
+- **Emergency priority** lets you follow an ambulance. In the linked demo, click **04:49** for the fire engine. Switch to **Fixed-time** and see how long it waits.
+- **Map Studio** lets you draw the crossing you actually get stuck at. Cross two roads for lights, join them end to end for a bend, or select a junction to make a roundabout. Hit **Run in 3D**. **Save** keeps it in this browser. **Export JSON** takes it with you.
 
-## Run it on your machine
+Drag to orbit, scroll to zoom, press Space to pause. The moon on the map changes the street lighting. The half-shaded circle in the header changes the app theme.
 
-Download and extract the repo. Open a terminal in that folder. With Python 3 installed, pick your command.
+## Run locally
 
-| System | Command |
+[Download the ZIP](https://github.com/Yash-Bokade/incursion_tva/archive/refs/heads/main.zip) and extract the whole folder. Keep `TVA Demo.html` beside `index.html` for the recorded traffic.
+
+| System | From the project folder |
 | --- | --- |
-| Windows (PowerShell) | `py -3 -m scripts.play` |
+| Windows | Double-click `start.cmd`. In PowerShell use `.\start.cmd`. |
 | macOS | `python3 -m scripts.play` |
 | Linux | `python3 -m scripts.play` |
 
-Open [localhost:8028](http://127.0.0.1:8028/) if the browser doesn’t pop up. Ctrl+C stops it. Keep `TVA Demo.html` next to `index.html` for the replay data.
+With Python 3, the launcher opens [localhost:8028](http://127.0.0.1:8028/). If that port is busy, use the address printed in the terminal. Ctrl+C stops the server. On Windows, `.\start.cmd check` shows which mode will start.
 
-The engine name is at the top. **SUMO replay** covers the standard layouts and the 4-way, 3-lane Office rush emergency demo. Custom maps and settings without a recording use the **Browser model**, which serves one road per junction at a time. Fuel and CO₂ are estimates.
+No Python? Open `index.html` directly. Windows does this automatically when it can’t find Python. The browser simulates traffic locally.
+
+**SUMO replay** uses recordings for supported settings with seed 27. Other seeds and custom maps use the **Browser model** on the website. It runs one approach at a time per junction. Fuel and CO₂ are estimates.
 
 ## Live SUMO
 
-Want SUMO to calculate a fresh run with your own settings? Use Python 3.11+ and Node 22.12+ on a machine with a [SUMO 1.29 wheel](https://pypi.org/project/eclipse-sumo/1.29.0/#files). That includes x64 Windows, Apple silicon on macOS 15+ and glibc 2.28+ Linux on x64 or ARM64.
+For fresh SUMO runs, use Python 3.11+, Node.js 22.12+ and a platform supported by [the SUMO package](https://pypi.org/project/eclipse-sumo/1.29.0/#files). Build the frontend once.
 
-Build the frontend once with `npm ci --prefix frontend` and `npm run build --prefix frontend`.
+```sh
+npm ci --prefix frontend
+npm run build --prefix frontend
+```
 
-**Windows**
+**Windows PowerShell**
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m backend.launch
+.\start.cmd live
 ```
 
 **macOS and Linux**
@@ -51,6 +56,20 @@ python3 -m venv .venv
 .venv/bin/python -m backend.launch
 ```
 
-For a custom SUMO run, save the exported file as `map.json` here. Use the same Python command with `-m scripts.custom map.json` in place of `-m backend.launch`. Give it two connected open ends for traffic. Press Play in SUMO GUI. This run uses SUMO’s own junction rules.
+**NixOS on WSL**
 
-Updating Pages? Rebuild the frontend. If you changed the emergency scenario, refresh it with `python -m scripts.emergency`. Then run `python -m scripts.pages` and commit the generated `index.html`.
+With the frontend built, run this from the mounted project folder and open [localhost:8027](http://localhost:8027/).
+
+```sh
+nix-shell --run tva
+```
+
+To try your own map in SUMO GUI, export it as `map.json` in the project folder. Leave at least two connected open ends. Run your environment’s Python with `-m scripts.custom map.json` and press Play. SUMO handles the junction rules for this run.
+
+```sh
+nix-shell --run 'python -m scripts.custom map.json'
+```
+
+## Updating GitHub Pages
+
+Rebuild the frontend, run `python -m scripts.pages` and commit the generated `index.html`. If you changed the emergency demo, run `python -m scripts.emergency` before rebuilding the page.
