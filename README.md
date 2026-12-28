@@ -1,4 +1,4 @@
-# RASTA / Junction Lab
+# RASTA
 
 [Run the sim](https://yash-bokade.github.io/incursion_tva/) · [Follow the ambulance](https://yash-bokade.github.io/incursion_tva/?emergency=1) · [Make a map](https://yash-bokade.github.io/incursion_tva/#maps)
 

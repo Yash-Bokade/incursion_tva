@@ -1,4 +1,4 @@
-"""Serve the static Junction Lab UI and its two-file replay data on loopback only."""
+"""Serve the static RASTA UI and its two-file replay data on loopback only."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import re
 from urllib.parse import urlsplit

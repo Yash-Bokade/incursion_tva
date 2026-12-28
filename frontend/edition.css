@@ -69,9 +69,8 @@ header,.brand,nav,.utilities,.connection,.heading,.actions,.chartHeader,.chartHe
 header{height:var(--bar);gap:var(--gap);padding:0 var(--pad)}
 .brand{gap:15px;white-space:nowrap;font-size:18px;letter-spacing:-.05em;font-weight:750}
 .brand img{width:76px;height:auto;animation:reveal .8s var(--ease)}
-.brand span{line-height:22px}
 @keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-nav{height:100%;gap:clamp(14px,2.3vw,40px);margin-left:max(0px,calc(var(--side) - 203px - var(--gap)))}
+nav{height:100%;gap:clamp(14px,2.3vw,40px);margin-left:max(0px,calc(var(--side) - 76px - var(--gap)))}
 nav button{height:36px;position:relative;color:var(--muted);font-size:14px;border-radius:0;white-space:nowrap}
 nav button[aria-current]{color:var(--accent);font-weight:720}
 nav button[aria-current] svg{color:var(--accent)}
@@ -146,7 +145,6 @@ option,optgroup{background:var(--rail);color:var(--fg);font:600 14px Manrope,san
   header{gap:17px}
   .brand{font-size:16px;gap:10px}
   .brand img{width:65px}
-  .brand span{padding-left:10px}
   .connection{font-size:10px}
 }
 @media(max-height:800px) and (min-width:901px){
@@ -154,7 +152,6 @@ option,optgroup{background:var(--rail);color:var(--fg);font:600 14px Manrope,san
 }
 @media(max-width:985px){
   .utilities:has(.sumoBtn) .connection{display:none}
-  .brand span{display:none}
 }
 @media(max-width:900px){
   :root{--pad:18px;--bar:60px}
@@ -167,7 +164,6 @@ option,optgroup{background:var(--rail);color:var(--fg);font:600 14px Manrope,san
 @media(max-width:715px){
   :root{--bar:98px}
   header{flex-wrap:wrap;gap:0;justify-content:space-between;padding-top:7px}
-  .brand span{display:block}
   .brand img{width:57px}
   .utilities{margin-left:auto}
   .utilities .sumoBtn{padding-inline:7px;font-size:11px}
@@ -181,6 +177,6 @@ option,optgroup{background:var(--rail);color:var(--fg);font:600 14px Manrope,san
 }
 @media(max-width:370px){
   :root{--pad:12px}
-  nav button svg.lucide,.brand span{display:none}
+  nav button svg.lucide{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:0s!important;transition:none!important}}

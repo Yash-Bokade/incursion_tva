@@ -223,7 +223,7 @@ function Help({close}){
   const dialog=useRef()
   useEffect(()=>{dialog.current.showModal()},[])
   return <dialog ref={dialog} onClose={close}>
-    <h2>About Junction Lab <button onClick={close} aria-label="Close"><X/></button></h2>
+    <h2>About RASTA <button onClick={close} aria-label="Close"><X/></button></h2>
     <p>Pick a traffic scenario by clicking the scenario name. Choose 4–8 roads and 1–4 lanes per direction. Use − and + to change lanes. Turn on Emergency priority under Simulation settings. Choose a time below the map to follow a responder. Switch to Fixed-time to see the same dispatches without priority. Roads are lettered clockwise from north. SUMO models non-lane-based mixed Indian traffic (two-wheelers, auto-rickshaws, cars, buses, and optional ambulances/fire trucks) using the sublane model.</p>
     <h3>Map Studio</h3>
     <p>Start from a layout or a blank map. Use Draw road to connect two points. In Select mode, click a road to change lanes or add a bend. Click a crossing to change the junction type. Save keeps a named copy in your browser. Export JSON for a portable copy. Choose Run in 3D to simulate the map here. Two roads make a continuous bend unless you add a light. Three or more arms get signals by default. Only explicit roundabouts use a circular route.</p>
@@ -350,7 +350,7 @@ function App(){
   return <>
     <Backdrop/>
     <header>
-      <div className="brand"><img width="79" height="24" src="/logo.svg" alt="RASTA"/><span>Junction Lab</span></div>
+      <div className="brand"><img width="79" height="24" src="/logo.svg" alt="RASTA"/></div>
       <nav aria-label="Workspace">
         <button aria-current={!studio&&!compare?'page':undefined} onClick={()=>location.hash='simulation'}><Box/>Simulation</button>
         <button aria-current={compare?'page':undefined} disabled={!studio&&!data} onClick={()=>{setMetric(0);location.hash='comparison'}}><BarChart3/>Comparison</button>
